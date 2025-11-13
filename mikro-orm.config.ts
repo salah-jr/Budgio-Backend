@@ -30,6 +30,13 @@ const config = {
 		safe: true, // allow to disable table and column dropping
 		emit: "ts", // migration generation mode
 	},
+	seeder: {
+		path: "./src/seeders", // path to the folder with seeders
+		pathTs: "./src/seeders", // path to the folder with seeders (if using ts-node)
+		defaultSeeder: "DatabaseSeeder", // default seeder class name
+		glob: "!(*.d).{js,ts}", // how to match seeder files (all .js and .ts files, but not .d.ts)
+		emit: "ts", // seeder generation mode
+	},
 } as Options;
 
 export default config;

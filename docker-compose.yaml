@@ -44,6 +44,20 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+  adminer:
+    image: adminer
+    container_name: budgio-adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DEFAULT_DRIVER: pgsql
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - budgio-network
 
 volumes:
   db-data:

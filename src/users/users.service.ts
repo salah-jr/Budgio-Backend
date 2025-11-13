@@ -1,27 +1,54 @@
-import { Injectable } from "@nestjs/common";
-
-export type User = {
-	userId: number;
-	username: string;
-	password: string;
-};
+import { ConflictException, Injectable } from "@nestjs/common";
+import type { EntityRepository } from "@mikro-orm/core";
+import { InjectRepository } from "@mikro-orm/nestjs";
+import { AuthProvider, User } from "../entities/user.entity";
 
 @Injectable()
 export class UsersService {
-	private readonly users: User[] = [
-		{
-			userId: 1,
-			username: "john",
-			password: "changeme",
-		},
-		{
-			userId: 2,
-			username: "maria",
-			password: "guess",
-		},
-	];
+	constructor(
+		@InjectRepository(User)
+		private readonly userRepository: EntityRepository<User>,
+	) {}
 
-	async findOne(username: string): Promise<User | undefined> {
-		return this.users.find((user) => user.username === username);
+	async create(
+		name: string,
+		email: string,
+		password?: string,
+		provider: AuthProvider = AuthProvider.EMAIL,
+		providerId?: string,
+		profileImage?: string,
+	): Promise<User> {
+		const existingUser = await this.userRepository.findOne({ email });
+		if (existingUser) {
+			throw new ConflictException("Email already registered");
+		}
+
+		const user = new User(email, name, provider, providerId, password);
+
+		if (profileImage) {
+			user.profileImage = profileImage;
+		}
+
+		if (provider !== AuthProvider.EMAIL) {
+			user.isEmailVerified = true;
+		}
+
+		await this.userRepository.getEntityManager().persistAndFlush(user);
+		return user;
+	}
+
+	async findByEmail(email: string): Promise<User | null> {
+		return this.userRepository.findOne({ email });
+	}
+
+	async findById(id: string): Promise<User | null> {
+		return this.userRepository.findOne({ id });
+	}
+
+	async findByProviderAndProviderId(
+		provider: AuthProvider,
+		providerId: string,
+	): Promise<User | null> {
+		return this.userRepository.findOne({ provider, providerId });
 	}
 }

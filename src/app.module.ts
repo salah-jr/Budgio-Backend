@@ -8,6 +8,8 @@ import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { HealthModule } from "./health/health.module";
 import { ConfigModule } from "@nestjs/config";
+import { TransactionsModule } from "./transactions/transactions.module";
+import { AiModule } from "./ai/ai.module";
 import Joi from "joi";
 
 @Module({
@@ -19,14 +21,26 @@ import Joi from "joi";
 				DB_PASSWORD: Joi.string().required(),
 				DB_HOST: Joi.string().required(),
 				DB_PORT: Joi.number().default(5432),
+				JWT_SECRET: Joi.string().required(),
+				FRONTEND_URL: Joi.string().default("http://localhost:3000"),
+				GOOGLE_CLIENT_ID: Joi.string().optional(),
+				GOOGLE_CLIENT_SECRET: Joi.string().optional(),
+				GOOGLE_CALLBACK_URL: Joi.string().optional(),
+				APPLE_CLIENT_ID: Joi.string().optional(),
+				APPLE_TEAM_ID: Joi.string().optional(),
+				APPLE_KEY_ID: Joi.string().optional(),
+				APPLE_PRIVATE_KEY: Joi.string().optional(),
+				APPLE_CALLBACK_URL: Joi.string().optional(),
 			}),
 		}),
 		MikroOrmModule.forRoot(),
 		ScheduleModule.forRoot(),
 		ThrottlerModule.forRoot(),
-		AuthModule,
+		AuthModule.forRootWithOAuth(),
 		UsersModule,
 		HealthModule,
+		TransactionsModule,
+		AiModule,
 	],
 	controllers: [AppController],
 	providers: [

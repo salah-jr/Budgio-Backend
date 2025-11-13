@@ -1,19 +1,30 @@
 import { NestFactory } from "@nestjs/core";
-import {
-	FastifyAdapter,
-	NestFastifyApplication,
-} from "@nestjs/platform-fastify";
-import { AppModule } from "./app.module";
 import { ValidationPipe, VersioningType } from "@nestjs/common";
-import helmet from "@fastify/helmet";
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { AppModule } from "./app.module";
+import helmet from "helmet";
+import session from "express-session";
 
 async function bootstrap() {
-	const app = await NestFactory.create<NestFastifyApplication>(
-		AppModule,
-		new FastifyAdapter({ logger: true }),
-	);
+	const app = await NestFactory.create(AppModule);
+	const TEN_MINUTES = 10 * 60 * 1000;
 
-	await app.register(helmet);
+	app.use(helmet());
+
+	app.use(
+		session({
+			secret:
+				process.env.SESSION_SECRET ||
+				"budgio-session-secret-key-change-in-production",
+			resave: false,
+			saveUninitialized: false,
+			cookie: {
+				secure: process.env.NODE_ENV === "production",
+				httpOnly: true,
+				maxAge: TEN_MINUTES,
+			},
+		}),
+	);
 
 	app.enableVersioning({
 		type: VersioningType.HEADER,
@@ -22,14 +33,34 @@ async function bootstrap() {
 
 	app.setGlobalPrefix("api");
 
-	app.useGlobalPipes(new ValidationPipe());
+	app.useGlobalPipes(
+		new ValidationPipe({
+			whitelist: true,
+			forbidNonWhitelisted: true,
+			transform: true,
+			transformOptions: {
+				enableImplicitConversion: true,
+			},
+		}),
+	);
 
 	app.enableCors({
-		origin: ["http://localhost:3001"],
+		origin: process.env.FRONTEND_URL || "http://localhost:3001",
 		methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
 		credentials: true,
 	});
 
-	await app.listen(process.env.PORT ?? 3000, "0.0.0.0");
+	const config = new DocumentBuilder()
+    	.setTitle('Budgio API')
+    	.setDescription('The Budgio API description')
+    	.setVersion('1.0')
+    	.addTag('budgio')
+    	.build();
+
+	const documentFactory = () => SwaggerModule.createDocument(app, config);
+
+  	SwaggerModule.setup('api', app, documentFactory);
+
+	await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+void bootstrap();

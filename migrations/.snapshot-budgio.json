@@ -1,0 +1,1762 @@
+{
+	"namespaces": ["public"],
+	"name": "public",
+	"tables": [
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"sender_id": {
+					"name": "sender_id",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"bank_name": {
+					"name": "bank_name",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"country": {
+					"name": "country",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"is_verified": {
+					"name": "is_verified",
+					"type": "boolean",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "false",
+					"mappedType": "boolean"
+				},
+				"user_reported": {
+					"name": "user_reported",
+					"type": "boolean",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "false",
+					"mappedType": "boolean"
+				}
+			},
+			"name": "bank_senders",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "bank_senders_sender_id_country_unique",
+					"columnNames": ["sender_id", "country"],
+					"composite": true,
+					"constraint": true,
+					"primary": false,
+					"unique": true
+				},
+				{
+					"keyName": "bank_senders_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"email": {
+					"name": "email",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"password": {
+					"name": "password",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"full_name": {
+					"name": "full_name",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"default_currency": {
+					"name": "default_currency",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"default": "'EGP'",
+					"mappedType": "string"
+				},
+				"language": {
+					"name": "language",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"default": "'en'",
+					"mappedType": "string"
+				},
+				"onboarding_completed": {
+					"name": "onboarding_completed",
+					"type": "boolean",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "false",
+					"mappedType": "boolean"
+				},
+				"is_active": {
+					"name": "is_active",
+					"type": "boolean",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "true",
+					"mappedType": "boolean"
+				},
+				"profile_image": {
+					"name": "profile_image",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"provider": {
+					"name": "provider",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"enumItems": ["email", "google", "apple"],
+					"mappedType": "enum"
+				},
+				"provider_id": {
+					"name": "provider_id",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"is_email_verified": {
+					"name": "is_email_verified",
+					"type": "boolean",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "false",
+					"mappedType": "boolean"
+				}
+			},
+			"name": "users",
+			"schema": "public",
+			"indexes": [
+				{
+					"columnNames": ["email"],
+					"composite": false,
+					"keyName": "users_email_unique",
+					"constraint": true,
+					"primary": false,
+					"unique": true
+				},
+				{
+					"keyName": "users_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"sms_hash": {
+					"name": "sms_hash",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"sender": {
+					"name": "sender",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"raw_text": {
+					"name": "raw_text",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "text"
+				},
+				"parsed_type": {
+					"name": "parsed_type",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"enumItems": ["expense", "income", "refund"],
+					"mappedType": "enum"
+				},
+				"parsed_title": {
+					"name": "parsed_title",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"parsed_amount": {
+					"name": "parsed_amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"parsed_currency": {
+					"name": "parsed_currency",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"parsed_date": {
+					"name": "parsed_date",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"parsed_category": {
+					"name": "parsed_category",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"card_last4": {
+					"name": "card_last4",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"confidence_score": {
+					"name": "confidence_score",
+					"type": "real",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "float"
+				},
+				"status": {
+					"name": "status",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "'pending'",
+					"enumItems": ["pending", "approved", "dismissed"],
+					"mappedType": "enum"
+				},
+				"processed_at": {
+					"name": "processed_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 6,
+					"mappedType": "datetime"
+				}
+			},
+			"name": "sms_suggestions",
+			"schema": "public",
+			"indexes": [
+				{
+					"columnNames": ["sms_hash"],
+					"composite": false,
+					"keyName": "sms_suggestions_sms_hash_unique",
+					"constraint": true,
+					"primary": false,
+					"unique": true
+				},
+				{
+					"keyName": "sms_suggestions_user_id_sender_created_at_index",
+					"columnNames": ["user_id", "sender", "created_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "sms_suggestions_user_id_status_created_at_index",
+					"columnNames": ["user_id", "status", "created_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "sms_suggestions_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"sms_suggestions_user_id_foreign": {
+					"constraintName": "sms_suggestions_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.sms_suggestions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"target_amount": {
+					"name": "target_amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"current_amount": {
+					"name": "current_amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"default": "0",
+					"mappedType": "decimal"
+				},
+				"deadline": {
+					"name": "deadline",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 0,
+					"mappedType": "date"
+				},
+				"is_general_box": {
+					"name": "is_general_box",
+					"type": "boolean",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "false",
+					"mappedType": "boolean"
+				},
+				"status": {
+					"name": "status",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "'active'",
+					"enumItems": ["active", "completed", "paused"],
+					"mappedType": "enum"
+				},
+				"deleted_at": {
+					"name": "deleted_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 6,
+					"mappedType": "datetime"
+				}
+			},
+			"name": "savings_goals",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "savings_goals_user_id_deadline_index",
+					"columnNames": ["user_id", "deadline"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "savings_goals_user_id_status_deleted_at_index",
+					"columnNames": ["user_id", "status", "deleted_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "savings_goals_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"savings_goals_user_id_foreign": {
+					"constraintName": "savings_goals_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.savings_goals",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"savings_goal_id": {
+					"name": "savings_goal_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"amount": {
+					"name": "amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"type": {
+					"name": "type",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"enumItems": ["contribution", "withdrawal"],
+					"mappedType": "enum"
+				},
+				"date": {
+					"name": "date",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 0,
+					"mappedType": "date"
+				},
+				"notes": {
+					"name": "notes",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "text"
+				}
+			},
+			"name": "savings_contributions",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "savings_contributions_user_id_date_index",
+					"columnNames": ["user_id", "date"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "savings_contributions_savings_goal_id_date_index",
+					"columnNames": ["savings_goal_id", "date"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "savings_contributions_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"savings_contributions_user_id_foreign": {
+					"constraintName": "savings_contributions_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.savings_contributions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				},
+				"savings_contributions_savings_goal_id_foreign": {
+					"constraintName": "savings_contributions_savings_goal_id_foreign",
+					"columnNames": ["savings_goal_id"],
+					"localTableName": "public.savings_contributions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.savings_goals",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"image_url": {
+					"name": "image_url",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"ocr_raw_text": {
+					"name": "ocr_raw_text",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "text"
+				},
+				"parsed_data": {
+					"name": "parsed_data",
+					"type": "jsonb",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "json"
+				},
+				"confidence_score": {
+					"name": "confidence_score",
+					"type": "real",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "float"
+				},
+				"status": {
+					"name": "status",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "'pending'",
+					"enumItems": ["pending", "processed", "failed"],
+					"mappedType": "enum"
+				},
+				"processed_at": {
+					"name": "processed_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 6,
+					"mappedType": "datetime"
+				}
+			},
+			"name": "receipts",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "receipts_status_index",
+					"columnNames": ["status"],
+					"composite": false,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "receipts_user_id_created_at_index",
+					"columnNames": ["user_id", "created_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "receipts_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"receipts_user_id_foreign": {
+					"constraintName": "receipts_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.receipts",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"month": {
+					"name": "month",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 0,
+					"mappedType": "date"
+				},
+				"total_income": {
+					"name": "total_income",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"total_spent": {
+					"name": "total_spent",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"total_saved": {
+					"name": "total_saved",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"spending_budget": {
+					"name": "spending_budget",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"exceeded_amount": {
+					"name": "exceeded_amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"default": "0",
+					"mappedType": "decimal"
+				},
+				"category_breakdown": {
+					"name": "category_breakdown",
+					"type": "jsonb",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "json"
+				},
+				"savings_breakdown": {
+					"name": "savings_breakdown",
+					"type": "jsonb",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "json"
+				},
+				"generated_at": {
+					"name": "generated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"viewed_at": {
+					"name": "viewed_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 6,
+					"mappedType": "datetime"
+				}
+			},
+			"name": "monthly_reports",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "monthly_reports_user_id_viewed_at_index",
+					"columnNames": ["user_id", "viewed_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "monthly_reports_user_id_month_unique",
+					"columnNames": ["user_id", "month"],
+					"composite": true,
+					"constraint": true,
+					"primary": false,
+					"unique": true
+				},
+				{
+					"keyName": "monthly_reports_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"monthly_reports_user_id_foreign": {
+					"constraintName": "monthly_reports_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.monthly_reports",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"amount": {
+					"name": "amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"currency": {
+					"name": "currency",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"month": {
+					"name": "month",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 0,
+					"mappedType": "date"
+				},
+				"notes": {
+					"name": "notes",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "text"
+				}
+			},
+			"name": "incomes",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "incomes_user_id_created_at_index",
+					"columnNames": ["user_id", "created_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "incomes_user_id_month_index",
+					"columnNames": ["user_id", "month"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "incomes_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"incomes_user_id_foreign": {
+					"constraintName": "incomes_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.incomes",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"icon": {
+					"name": "icon",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"color": {
+					"name": "color",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"is_default": {
+					"name": "is_default",
+					"type": "boolean",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"default": "false",
+					"mappedType": "boolean"
+				},
+				"display_order": {
+					"name": "display_order",
+					"type": "int",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "integer"
+				},
+				"deleted_at": {
+					"name": "deleted_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"length": 6,
+					"mappedType": "datetime"
+				}
+			},
+			"name": "categories",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "categories_user_id_display_order_index",
+					"columnNames": ["user_id", "display_order"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "categories_user_id_deleted_at_index",
+					"columnNames": ["user_id", "deleted_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "categories_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"categories_user_id_foreign": {
+					"constraintName": "categories_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.categories",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"category_id": {
+					"name": "category_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "uuid"
+				},
+				"type": {
+					"name": "type",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"enumItems": ["expense", "income"],
+					"mappedType": "enum"
+				},
+				"title": {
+					"name": "title",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"amount": {
+					"name": "amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				},
+				"currency": {
+					"name": "currency",
+					"type": "varchar(255)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 255,
+					"mappedType": "string"
+				},
+				"date": {
+					"name": "date",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 0,
+					"mappedType": "date"
+				},
+				"description": {
+					"name": "description",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "text"
+				},
+				"source": {
+					"name": "source",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"enumItems": ["manual", "voice", "receipt", "sms"],
+					"mappedType": "enum"
+				},
+				"receipt_id": {
+					"name": "receipt_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "uuid"
+				},
+				"sms_suggestion_id": {
+					"name": "sms_suggestion_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "uuid"
+				},
+				"metadata": {
+					"name": "metadata",
+					"type": "jsonb",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"mappedType": "json"
+				}
+			},
+			"name": "transactions",
+			"schema": "public",
+			"indexes": [
+				{
+					"columnNames": ["receipt_id"],
+					"composite": false,
+					"keyName": "transactions_receipt_id_unique",
+					"constraint": true,
+					"primary": false,
+					"unique": true
+				},
+				{
+					"columnNames": ["sms_suggestion_id"],
+					"composite": false,
+					"keyName": "transactions_sms_suggestion_id_unique",
+					"constraint": true,
+					"primary": false,
+					"unique": true
+				},
+				{
+					"keyName": "transactions_user_id_type_date_index",
+					"columnNames": ["user_id", "type", "date"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "transactions_category_id_date_index",
+					"columnNames": ["category_id", "date"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "transactions_user_id_created_at_index",
+					"columnNames": ["user_id", "created_at"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "transactions_user_id_date_index",
+					"columnNames": ["user_id", "date"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "transactions_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"transactions_user_id_foreign": {
+					"constraintName": "transactions_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.transactions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				},
+				"transactions_category_id_foreign": {
+					"constraintName": "transactions_category_id_foreign",
+					"columnNames": ["category_id"],
+					"localTableName": "public.transactions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.categories",
+					"deleteRule": "set null",
+					"updateRule": "cascade"
+				},
+				"transactions_receipt_id_foreign": {
+					"constraintName": "transactions_receipt_id_foreign",
+					"columnNames": ["receipt_id"],
+					"localTableName": "public.transactions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.receipts",
+					"deleteRule": "set null",
+					"updateRule": "cascade"
+				},
+				"transactions_sms_suggestion_id_foreign": {
+					"constraintName": "transactions_sms_suggestion_id_foreign",
+					"columnNames": ["sms_suggestion_id"],
+					"localTableName": "public.transactions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.sms_suggestions",
+					"deleteRule": "set null",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		},
+		{
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 6,
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"category_id": {
+					"name": "category_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"mappedType": "uuid"
+				},
+				"month": {
+					"name": "month",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"length": 0,
+					"mappedType": "date"
+				},
+				"allocated_amount": {
+					"name": "allocated_amount",
+					"type": "numeric(10,2)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"precision": 10,
+					"scale": 2,
+					"mappedType": "decimal"
+				}
+			},
+			"name": "monthly_budgets",
+			"schema": "public",
+			"indexes": [
+				{
+					"keyName": "monthly_budgets_user_id_month_index",
+					"columnNames": ["user_id", "month"],
+					"composite": true,
+					"constraint": false,
+					"primary": false,
+					"unique": false
+				},
+				{
+					"keyName": "monthly_budgets_category_id_month_unique",
+					"columnNames": ["category_id", "month"],
+					"composite": true,
+					"constraint": true,
+					"primary": false,
+					"unique": true
+				},
+				{
+					"keyName": "monthly_budgets_pkey",
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"foreignKeys": {
+				"monthly_budgets_user_id_foreign": {
+					"constraintName": "monthly_budgets_user_id_foreign",
+					"columnNames": ["user_id"],
+					"localTableName": "public.monthly_budgets",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"updateRule": "cascade"
+				},
+				"monthly_budgets_category_id_foreign": {
+					"constraintName": "monthly_budgets_category_id_foreign",
+					"columnNames": ["category_id"],
+					"localTableName": "public.monthly_budgets",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.categories",
+					"updateRule": "cascade"
+				}
+			},
+			"nativeEnums": {}
+		}
+	],
+	"nativeEnums": {}
+}

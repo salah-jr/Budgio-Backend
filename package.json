@@ -17,10 +17,13 @@
 		"test:watch": "jest --watch",
 		"test:cov": "jest --coverage",
 		"test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-		"test:e2e": "jest --config ./test/jest-e2e.json"
+		"test:e2e": "jest --config ./test/jest-e2e.json",
+		"db:migrate:create": "mikro-orm migration:create",
+		"db:migrate:up": "mikro-orm migration:up",
+		"db:migrate:down": "mikro-orm migration:down",
+		"db:seed": "mikro-orm seeder:run"
 	},
 	"dependencies": {
-		"@fastify/helmet": "^13.0.2",
 		"@mikro-orm/core": "^6.5.9",
 		"@mikro-orm/nestjs": "^6.1.1",
 		"@mikro-orm/postgresql": "^6.5.9",
@@ -31,31 +34,47 @@
 		"@nestjs/config": "^4.0.2",
 		"@nestjs/core": "^11.0.1",
 		"@nestjs/jwt": "^11.0.1",
+		"@nestjs/mapped-types": "^2.1.0",
+		"@nestjs/passport": "^11.0.5",
 		"@nestjs/platform-express": "^11.0.1",
-		"@nestjs/platform-fastify": "^11.1.8",
 		"@nestjs/schedule": "^6.0.1",
+		"@nestjs/swagger": "^11.2.1",
 		"@nestjs/terminus": "^11.0.0",
 		"@nestjs/throttler": "^6.4.0",
+		"@types/express-session": "^1.18.2",
+		"@types/passport-google-oauth20": "^2.0.17",
 		"bcrypt": "^6.0.0",
 		"cache-manager": "^7.2.4",
 		"class-transformer": "^0.5.1",
 		"class-validator": "^0.14.2",
+		"express-session": "^1.18.2",
+		"helmet": "^8.1.0",
 		"joi": "^18.0.1",
+		"openai": "^6.8.1",
+		"passport": "^0.7.0",
+		"passport-apple": "^2.0.2",
+		"passport-google-oauth20": "^2.0.0",
 		"reflect-metadata": "^0.2.2",
-		"rxjs": "^7.8.1"
+		"rxjs": "^7.8.1",
+		"uuid": "^13.0.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.3.4",
 		"@eslint/eslintrc": "^3.2.0",
 		"@eslint/js": "^9.18.0",
+		"@faker-js/faker": "^10.1.0",
+		"@mikro-orm/cli": "^6.5.9",
+		"@mikro-orm/migrations": "^6.5.9",
+		"@mikro-orm/seeder": "^6.5.9",
 		"@nestjs/cli": "^11.0.0",
 		"@nestjs/schematics": "^11.0.0",
-		"@nestjs/testing": "^11.0.1",
+		"@nestjs/testing": "^11.1.8",
 		"@types/bcrypt": "^6.0.0",
 		"@types/express": "^5.0.0",
 		"@types/jest": "^30.0.0",
 		"@types/node": "^22.10.7",
 		"@types/supertest": "^6.0.2",
+		"@types/uuid": "^10.0.0",
 		"eslint": "^9.18.0",
 		"eslint-config-prettier": "^10.0.1",
 		"eslint-plugin-prettier": "^5.2.2",
@@ -87,5 +106,17 @@
 		],
 		"coverageDirectory": "../coverage",
 		"testEnvironment": "node"
+	},
+	"mikro-orm": {
+		"useTsNode": true,
+		"configPaths": [
+			"./dist/mikro-orm.config.js",
+			"./src/mikro-orm.config.ts"
+		],
+		"entityGenerator": {
+			"path": "./src/entities",
+			"output": "./src/entities",
+			"save": true
+		}
 	}
 }
