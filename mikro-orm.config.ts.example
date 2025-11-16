@@ -8,16 +8,16 @@ const logger = new Logger("MikroORM");
 const config = {
 	entities: ["dist/**/*.entity.js"],
 	entitiesTs: ["src/**/*.entity.ts"],
-	dbName: process.env.DB_NAME || "budgio",
+	dbName: "budgio",
 	driver: PostgreSqlDriver,
 	ensureDatabase: false,
-	port: process.env.DB_PORT || 5432,
+	port: 5432,
 	highlighter: new SqlHighlighter(),
 	debug: true,
 	logger: logger.log.bind(logger),
-	host: process.env.DB_HOST || "localhost",
-	user: process.env.DB_USERNAME || "postgres",
-	password: process.env.DB_PASSWORD || "0005",
+	host: "localhost",
+	user: "postgres",
+	password: "password",
 	metadataProvider: TsMorphMetadataProvider,
 	migrations: {
 		tableName: "mikro_orm_migrations", // name of database table with log of executed transactions
