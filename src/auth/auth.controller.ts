@@ -16,6 +16,7 @@ import { LoginDto } from "./dto/login.dto";
 import { AuthGuard as PassportAuthGuard } from "@nestjs/passport";
 import type { Response } from "express";
 import { User } from "../entities/user.entity";
+import { ApiBearerAuth } from "@nestjs/swagger";
 
 interface AuthenticatedRequest extends Request {
 	user: User & { access_token: string };
@@ -40,10 +41,12 @@ export class AuthController {
 	}
 
 	@Get("profile")
+	@ApiBearerAuth()
 	getProfile(@Request() req: AuthenticatedRequest) {
-		return req.user;
+		return this.authService.getUserByEmail(req.user.email);
 	}
 
+	@ApiBearerAuth()
 	@HttpCode(HttpStatus.OK)
 	@Post("logout")
 	logout() {

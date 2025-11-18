@@ -5,16 +5,14 @@ import {
 	UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { jwtConstants } from "./constants";
 import { Request } from "express";
 import { SetMetadata } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { User } from "../entities/user.entity";
 
-// Extend the Request interface to include the user property
 declare module "express" {
 	interface Request {
-		user?: User; // Or a more specific type for your user payload
+		user?: User;
 	}
 }
 
@@ -41,9 +39,7 @@ export class AuthGuard implements CanActivate {
 			throw new UnauthorizedException();
 		}
 		try {
-			const payload: User = await this.jwtService.verifyAsync(token, {
-				secret: jwtConstants.secret,
-			});
+			const payload: User = await this.jwtService.verifyAsync(token);
 
 			request.user = payload;
 		} catch {

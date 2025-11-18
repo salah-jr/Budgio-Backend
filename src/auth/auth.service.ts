@@ -70,6 +70,21 @@ export class AuthService {
 		};
 	}
 
+	async getUserByEmail(email: string): Promise<Partial<User>> {
+		const user = await this.usersService.findByEmail(email);
+
+		if (!user) {
+			throw new UnauthorizedException("User not found");
+		}
+
+		return {
+			id: user.id,
+			fullName: user.fullName,
+			email: user.email,
+			profileImage: user.profileImage,
+		};
+	}
+
 	async validateOAuthUser(
 		provider: AuthProvider,
 		providerId: string,
