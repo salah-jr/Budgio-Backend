@@ -1,6 +1,6 @@
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe, VersioningType } from "@nestjs/common";
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 import helmet from "helmet";
 import session from "express-session";
@@ -51,15 +51,20 @@ async function bootstrap() {
 	});
 
 	const config = new DocumentBuilder()
-    	.setTitle('Budgio API')
-    	.setDescription('The Budgio API description')
-    	.setVersion('1.0')
-    	.addTag('budgio')
-    	.build();
+		.setTitle("Budgio API")
+		.setDescription("The Budgio API description")
+		.setVersion("1.0")
+		.addTag("budgio")
+		.addBearerAuth()
+		.build();
 
 	const documentFactory = () => SwaggerModule.createDocument(app, config);
 
-  	SwaggerModule.setup('api', app, documentFactory);
+	SwaggerModule.setup("api", app, documentFactory, {
+		swaggerOptions: {
+			persistAuthorization: true,
+		},
+	});
 
 	await app.listen(process.env.PORT ?? 3000);
 }

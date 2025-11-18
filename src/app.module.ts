@@ -10,8 +10,10 @@ import { HealthModule } from "./health/health.module";
 import { ConfigModule } from "@nestjs/config";
 import { TransactionsModule } from "./transactions/transactions.module";
 import { AiModule } from "./ai/ai.module";
+import { CurrenciesModule } from './currencies/currencies.module';
+import { AiAdvisorModule } from './ai-advisor/ai-advisor.module';
 import Joi from "joi";
-import config from "../mikro-orm.config"
+import config from "../mikro-orm.config";
 
 @Module({
 	imports: [
@@ -32,6 +34,7 @@ import config from "../mikro-orm.config"
 				APPLE_KEY_ID: Joi.string().optional(),
 				APPLE_PRIVATE_KEY: Joi.string().optional(),
 				APPLE_CALLBACK_URL: Joi.string().optional(),
+				GEMINI_API_KEY: Joi.string().required(),
 			}),
 		}),
 		MikroOrmModule.forRoot(config),
@@ -42,6 +45,8 @@ import config from "../mikro-orm.config"
 		HealthModule,
 		TransactionsModule,
 		AiModule,
+		CurrenciesModule,
+		AiAdvisorModule,
 	],
 	controllers: [AppController],
 	providers: [
