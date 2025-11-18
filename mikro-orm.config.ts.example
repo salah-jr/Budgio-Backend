@@ -11,7 +11,7 @@ const config = {
 	dbName: "budgio",
 	driver: PostgreSqlDriver,
 	ensureDatabase: false,
-	port: 5432,
+	port: 5434,
 	highlighter: new SqlHighlighter(),
 	debug: true,
 	logger: logger.log.bind(logger),

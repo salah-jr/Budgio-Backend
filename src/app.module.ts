@@ -11,6 +11,7 @@ import { ConfigModule } from "@nestjs/config";
 import { TransactionsModule } from "./transactions/transactions.module";
 import { AiModule } from "./ai/ai.module";
 import Joi from "joi";
+import config from "../mikro-orm.config"
 
 @Module({
 	imports: [
@@ -33,10 +34,10 @@ import Joi from "joi";
 				APPLE_CALLBACK_URL: Joi.string().optional(),
 			}),
 		}),
-		MikroOrmModule.forRoot(),
+		MikroOrmModule.forRoot(config),
 		ScheduleModule.forRoot(),
 		ThrottlerModule.forRoot(),
-		AuthModule.forRootWithOAuth(),
+		AuthModule,
 		UsersModule,
 		HealthModule,
 		TransactionsModule,
