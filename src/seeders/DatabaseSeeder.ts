@@ -1,6 +1,5 @@
 import { EntityManager } from "@mikro-orm/core";
 import { Seeder } from "@mikro-orm/seeder";
-import { faker } from "@faker-js/faker";
 import {
 	User,
 	Category,
@@ -14,15 +13,16 @@ import {
 	TransactionSource,
 	ContributionType,
 } from "../entities";
+import * as bcrypt from "bcrypt";
 
 export class DatabaseSeeder extends Seeder {
 	async run(em: EntityManager): Promise<void> {
 		const user = new User(
-			faker.internet.email(),
-			faker.person.fullName(),
+			"test@gmail.com",
+			"Test Test",
 			AuthProvider.EMAIL,
 			undefined,
-			"password",
+			await bcrypt.hash("password", 10),
 		);
 		await em.persistAndFlush(user);
 
