@@ -53,6 +53,9 @@ services:
     environment:
       ADMINER_DEFAULT_SERVER: db
       ADMINER_DEFAULT_DRIVER: pgsql
+      ADMINER_DEFAULT_DB_NAME: budgio
+      ADMINER_DESIGN: nette
+      ADMINER_PLUGINS: dump-alter dump-json dump-zip dump-bz2 tables-filter pretty-json-column table-structure table-indexes-structure enum-option edit-calendar file-upload highlight-codemirror
     depends_on:
       db:
         condition: service_healthy
