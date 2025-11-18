@@ -30,7 +30,6 @@ export enum TransactionSource {
 @Filter({
 	name: "user",
 	cond: (args) => ({ user: { id: args.userId } }),
-	default: true,
 })
 @Index({ properties: ["user", "date"] })
 @Index({ properties: ["user", "createdAt"] })

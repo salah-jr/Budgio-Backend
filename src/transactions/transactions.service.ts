@@ -27,7 +27,6 @@ export class TransactionsService {
 			throw new NotFoundException("User not found");
 		}
 
-		// Extract IDs from DTO
 		const {
 			category_id,
 			receipt_id,
@@ -42,7 +41,6 @@ export class TransactionsService {
 			metadata,
 		} = createTransactionDto;
 
-		// Create transaction using constructor
 		const transaction = new Transaction(
 			user,
 			type,
@@ -53,7 +51,6 @@ export class TransactionsService {
 			source,
 		);
 
-		// Set optional fields
 		if (description) {
 			transaction.description = description;
 		}
@@ -61,7 +58,6 @@ export class TransactionsService {
 			transaction.metadata = metadata;
 		}
 
-		// Load and set related entities if IDs are provided
 		if (category_id) {
 			const category = await this.em.findOne(Category, { id: category_id });
 			if (category) transaction.category = category;

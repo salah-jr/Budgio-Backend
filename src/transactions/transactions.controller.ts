@@ -14,6 +14,7 @@ import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { AuthGuard } from "../auth/auth.guard";
 import { GetUser } from "../auth/get-user.decorator";
 import { User } from "../entities/user.entity";
+import { ApiBearerAuth } from "@nestjs/swagger";
 
 @UseGuards(AuthGuard)
 @Controller("transactions")
@@ -21,6 +22,7 @@ export class TransactionsController {
 	constructor(private readonly transactionsService: TransactionsService) {}
 
 	@Post()
+	@ApiBearerAuth()
 	create(
 		@Body() createTransactionDto: CreateTransactionDto,
 		@GetUser() user: User,
@@ -29,16 +31,19 @@ export class TransactionsController {
 	}
 
 	@Get()
+	@ApiBearerAuth()
 	findAll(@GetUser() user: User) {
 		return this.transactionsService.findAll(user.id);
 	}
 
 	@Get(":id")
+	@ApiBearerAuth()
 	findOne(@Param("id") id: string, @GetUser() user: User) {
 		return this.transactionsService.findOne(id, user.id);
 	}
 
 	@Patch(":id")
+	@ApiBearerAuth()
 	update(
 		@Param("id") id: string,
 		@Body() updateTransactionDto: UpdateTransactionDto,
@@ -48,6 +53,7 @@ export class TransactionsController {
 	}
 
 	@Delete(":id")
+	@ApiBearerAuth()
 	remove(@Param("id") id: string, @GetUser() user: User) {
 		return this.transactionsService.remove(id, user.id);
 	}
