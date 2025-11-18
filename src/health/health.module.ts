@@ -4,10 +4,7 @@ import { HealthController } from "./health.controller";
 import { TerminusModule } from "@nestjs/terminus";
 import config from "mikro-orm.config";
 @Module({
-	imports: [
-		MikroOrmModule.forRoot(config),
-		TerminusModule,
-	],
+	imports: [MikroOrmModule.forRoot(config), TerminusModule],
 	controllers: [HealthController],
 })
 export class HealthModule {}
