@@ -12,17 +12,43 @@ services:
     environment:
       - NODE_ENV=production
       - DB_HOST=db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DB_PORT=5432
     depends_on:
       db:
         condition: service_healthy
     networks:
       - budgio-network
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      test: [ "CMD", "node", "-e", "require('http').get('http://localhost:3000/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))" ]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.2'
+          memory: 256M
+  redis:
+    image: redis:7-alpine
+    container_name: budgio-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - budgio-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
   db:
     image: postgres:15-alpine
     container_name: budgio-db
@@ -36,11 +62,11 @@ services:
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
     networks:
       - budgio-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USERNAME}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -61,9 +87,40 @@ services:
         condition: service_healthy
     networks:
       - budgio-network
+  mailpit:
+    image: axllent/mailpit
+    container_name: budgio-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - budgio-network
+  minio:
+    image: minio/minio:latest
+    container_name: budgio-minio
+    restart: unless-stopped
+    ports:
+      - "8998:9000"
+      - "8999:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - budgio-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      interval: 30s
+      timeout: 20s
+      retries: 3
 
 volumes:
-  db-data:
+  postgres-data:
+  redis-data:
+  minio-data:
 
 networks:
   budgio-network:

@@ -23,10 +23,12 @@ export class GoogleStrategy extends PassportStrategy(Strategy, "google") {
 			clientSecret: configService.get<string>("GOOGLE_CLIENT_SECRET") || "",
 			callbackURL: configService.get<string>("GOOGLE_CALLBACK_URL") || "",
 			scope: ["email", "profile"],
+			passReqToCallback: true,
 		});
 	}
 
 	async validate(
+		req: any,
 		accessToken: string,
 		refreshToken: string,
 		profile: GoogleProfile,
@@ -42,11 +44,16 @@ export class GoogleStrategy extends PassportStrategy(Strategy, "google") {
 		}
 
 		try {
+			const ipAddress = req.ip || req.connection?.remoteAddress || "0.0.0.0";
+			const userAgent = req.headers?.["user-agent"];
+
 			const result = await this.authService.validateOAuthUser(
 				AuthProvider.GOOGLE,
 				id,
 				email,
 				displayName,
+				ipAddress,
+				userAgent,
 				profileImage,
 			);
 

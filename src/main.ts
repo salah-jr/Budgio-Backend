@@ -4,9 +4,16 @@ import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 import helmet from "helmet";
 import session from "express-session";
+import compression from "compression";
+import { Logger } from "nestjs-pino";
 
 async function bootstrap() {
-	const app = await NestFactory.create(AppModule);
+	const app = await NestFactory.create(AppModule, { bufferLogs: true });
+
+	app.useLogger(app.get(Logger));
+
+	app.use(compression());
+
 	const TEN_MINUTES = 10 * 60 * 1000;
 
 	app.use(helmet());
@@ -54,7 +61,7 @@ async function bootstrap() {
 		.setTitle("Budgio API")
 		.setDescription("The Budgio API description")
 		.setVersion("1.0")
-		.addTag("budgio")
+		.addTag("Budgio")
 		.addBearerAuth()
 		.build();
 

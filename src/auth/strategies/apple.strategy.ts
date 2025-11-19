@@ -27,28 +27,38 @@ export class AppleStrategy extends PassportStrategy(Strategy, "apple") {
 			privateKeyString: configService.get<string>("APPLE_PRIVATE_KEY") || "",
 			callbackURL: configService.get<string>("APPLE_CALLBACK_URL") || "",
 			scope: ["email", "name"],
+			passReqToCallback: true,
 		});
 	}
 
 	async validate(
+		req: any,
 		accessToken: string,
 		refreshToken: string,
 		profile: AppleProfile,
 		done: (error: Error | null, user?: any, info?: any) => void,
 	): Promise<void> {
-		const { id, email, name } = profile;
+		const { id, name, email } = profile;
 
-		const firstName = name?.firstName || "";
-		const lastName = name?.lastName || "";
-		const displayName =
-			`${firstName} ${lastName}`.trim() || email.split("@")[0];
+		if (!email) {
+			return done(new Error("Email not provided by Apple"), false);
+		}
+
+		const displayName = name?.firstName
+			? `${name.firstName} ${name.lastName || ""}`.trim()
+			: email;
 
 		try {
+			const ipAddress = req.ip || req.connection?.remoteAddress || "0.0.0.0";
+			const userAgent = req.headers?.["user-agent"];
+
 			const result = await this.authService.validateOAuthUser(
 				AuthProvider.APPLE,
 				id,
 				email,
 				displayName,
+				ipAddress,
+				userAgent,
 			);
 
 			done(null, result);

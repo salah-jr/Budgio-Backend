@@ -5,16 +5,25 @@ import * as bcrypt from "bcrypt";
 import { AuthProvider, User } from "../entities/user.entity";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
+import { MailService } from "../mail/mail.service";
+import { PasswordResetToken } from "../entities/password-reset-token.entity";
+import { EntityManager } from "@mikro-orm/core";
+import { SessionService } from "./session.service";
 
 @Injectable()
 export class AuthService {
 	constructor(
 		private usersService: UsersService,
 		private jwtService: JwtService,
+		private mailService: MailService,
+		private em: EntityManager,
+		private sessionService: SessionService,
 	) {}
 
 	async register(
 		registerDto: RegisterDto,
+		ipAddress: string,
+		userAgent?: string,
 	): Promise<{ access_token: string; user: Partial<User> }> {
 		const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
@@ -26,6 +35,15 @@ export class AuthService {
 
 		const payload = { sub: user.id, email: user.email };
 		const access_token = await this.jwtService.signAsync(payload);
+
+		await this.mailService.sendUserConfirmation(user.email, access_token);
+
+		await this.sessionService.createSession(
+			user,
+			access_token,
+			ipAddress,
+			userAgent,
+		);
 
 		return {
 			access_token,
@@ -40,6 +58,8 @@ export class AuthService {
 
 	async login(
 		loginDto: LoginDto,
+		ipAddress: string,
+		userAgent?: string,
 	): Promise<{ access_token: string; user: Partial<User> }> {
 		const user = await this.usersService.findByEmail(loginDto.email);
 
@@ -58,6 +78,13 @@ export class AuthService {
 
 		const payload = { sub: user.id, email: user.email };
 		const access_token = await this.jwtService.signAsync(payload);
+
+		await this.sessionService.createSession(
+			user,
+			access_token,
+			ipAddress,
+			userAgent,
+		);
 
 		return {
 			access_token,
@@ -90,6 +117,8 @@ export class AuthService {
 		providerId: string,
 		email: string,
 		name: string,
+		ipAddress: string,
+		userAgent?: string,
 		profileImage?: string,
 	): Promise<{ access_token: string; user: Partial<User> }> {
 		let user = await this.usersService.findByProviderAndProviderId(
@@ -119,6 +148,13 @@ export class AuthService {
 		const payload = { sub: user.id, email: user.email };
 		const access_token = await this.jwtService.signAsync(payload);
 
+		await this.sessionService.createSession(
+			user,
+			access_token,
+			ipAddress,
+			userAgent,
+		);
+
 		return {
 			access_token,
 			user: {
@@ -128,5 +164,67 @@ export class AuthService {
 				profileImage: user.profileImage,
 			},
 		};
+	}
+
+	async requestPasswordReset(email: string): Promise<{ message: string }> {
+		const user = await this.usersService.findByEmail(email);
+
+		if (!user) {
+			return {
+				message: "If the email exists, a password reset link has been sent.",
+			};
+		}
+
+		const crypto = await import("crypto");
+		const token = crypto.randomBytes(32).toString("hex");
+
+		const expiresAt = new Date();
+		expiresAt.setHours(expiresAt.getHours() + 1);
+
+		const resetToken = new PasswordResetToken(token, user, expiresAt);
+		await this.em.persistAndFlush(resetToken);
+
+		const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:3000"}/reset-password?token=${token}`;
+		await this.mailService.sendPasswordResetEmail(
+			user.email,
+			user.fullName,
+			resetUrl,
+		);
+
+		return {
+			message: "If the email exists, a password reset link has been sent.",
+		};
+	}
+
+	async resetPassword(
+		token: string,
+		newPassword: string,
+	): Promise<{ message: string }> {
+		const resetToken = await this.em.findOne(
+			PasswordResetToken,
+			{ token },
+			{ populate: ["user"] },
+		);
+
+		if (!resetToken) {
+			throw new UnauthorizedException("Invalid or expired reset token");
+		}
+
+		if (resetToken.expiresAt < new Date()) {
+			throw new UnauthorizedException("Invalid or expired reset token");
+		}
+
+		if (resetToken.used) {
+			throw new UnauthorizedException("This reset token has already been used");
+		}
+
+		const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+		resetToken.user.password = hashedPassword;
+		resetToken.used = true;
+
+		await this.em.persistAndFlush([resetToken.user, resetToken]);
+
+		return { message: "Password has been reset successfully" };
 	}
 }

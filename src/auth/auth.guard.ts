@@ -9,6 +9,7 @@ import { Request } from "express";
 import { SetMetadata } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { User } from "../entities/user.entity";
+import { UsersService } from "../users/users.service";
 
 declare module "express" {
 	interface Request {
@@ -21,6 +22,7 @@ export class AuthGuard implements CanActivate {
 	constructor(
 		private jwtService: JwtService,
 		private reflector: Reflector,
+		private usersService: UsersService,
 	) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -39,9 +41,14 @@ export class AuthGuard implements CanActivate {
 			throw new UnauthorizedException();
 		}
 		try {
-			const payload: User = await this.jwtService.verifyAsync(token);
+			const payload = await this.jwtService.verifyAsync(token);
 
-			request.user = payload;
+			const user = await this.usersService.findById(payload.sub);
+			if (!user) {
+				throw new UnauthorizedException();
+			}
+
+			request.user = user;
 		} catch {
 			throw new UnauthorizedException();
 		}

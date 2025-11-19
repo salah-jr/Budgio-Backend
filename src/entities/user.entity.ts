@@ -52,6 +52,9 @@ export class User extends BaseEntity {
 	@Property({ nullable: true })
 	profileImage?: string;
 
+	@Property({ nullable: true })
+	profileImageFileId?: string;
+
 	@Enum(() => AuthProvider)
 	provider: AuthProvider = AuthProvider.EMAIL;
 
@@ -60,6 +63,9 @@ export class User extends BaseEntity {
 
 	@Property({ default: false })
 	isEmailVerified: boolean = false;
+
+	@Property({ default: false })
+	enableDailyReminder: boolean = false;
 
 	@OneToMany(
 		() => Income,

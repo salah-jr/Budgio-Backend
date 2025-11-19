@@ -4,10 +4,13 @@ import {
 	ManyToOne,
 	Index,
 	Unique,
+	OneToMany,
+	Collection,
 	types,
 } from "@mikro-orm/core";
 import { BaseEntity } from "./base.entity";
 import { User } from "./user.entity";
+import { Insight } from "./insight.entity";
 
 @Entity({ tableName: "monthly_reports" })
 @Unique({ properties: ["user", "month"] })
@@ -34,6 +37,9 @@ export class MonthlyReport extends BaseEntity {
 	@Property({ type: types.decimal, precision: 10, scale: 2, default: 0 })
 	exceededAmount: number = 0;
 
+	@Property({ type: types.decimal, precision: 10, scale: 2, default: 0 })
+	unallocatedCash: number = 0;
+
 	@Property({ type: types.json })
 	categoryBreakdown: Record<string, unknown>;
 
@@ -46,6 +52,12 @@ export class MonthlyReport extends BaseEntity {
 	@Property({ type: types.datetime, nullable: true })
 	viewedAt?: Date;
 
+	@OneToMany(
+		() => Insight,
+		(insight) => insight.monthlyReport,
+	)
+	insights = new Collection<Insight>(this);
+
 	constructor(
 		user: User,
 		month: Date,
@@ -53,6 +65,7 @@ export class MonthlyReport extends BaseEntity {
 		totalSpent: number,
 		totalSaved: number,
 		spendingBudget: number,
+		unallocatedCash: number,
 		categoryBreakdown: Record<string, unknown>,
 		savingsBreakdown: Record<string, unknown>,
 	) {
@@ -63,6 +76,7 @@ export class MonthlyReport extends BaseEntity {
 		this.totalSpent = totalSpent;
 		this.totalSaved = totalSaved;
 		this.spendingBudget = spendingBudget;
+		this.unallocatedCash = unallocatedCash;
 		this.categoryBreakdown = categoryBreakdown;
 		this.savingsBreakdown = savingsBreakdown;
 		this.generatedAt = new Date();

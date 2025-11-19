@@ -2,13 +2,15 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { EntityManager } from "@mikro-orm/core";
 import { InjectRepository } from "@mikro-orm/nestjs";
 import { EntityRepository } from "@mikro-orm/postgresql";
-import { Transaction } from "../entities/transaction.entity";
+import { Transaction, TransactionType } from "../entities/transaction.entity";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { User } from "../entities/user.entity";
 import { Category } from "../entities/category.entity";
 import { Receipt } from "../entities/receipt.entity";
 import { SmsSuggestion } from "../entities/sms-suggestion.entity";
+import { BudgetsService } from "../budgets/budgets.service";
+import { MonthlyBudget } from "../entities/monthly-budget.entity";
 
 @Injectable()
 export class TransactionsService {
@@ -16,6 +18,7 @@ export class TransactionsService {
 		private readonly em: EntityManager,
 		@InjectRepository(Transaction)
 		private readonly transactionRepository: EntityRepository<Transaction>,
+		private readonly budgetsService: BudgetsService,
 	) {}
 
 	async create(
@@ -74,11 +77,49 @@ export class TransactionsService {
 		}
 
 		await this.em.persistAndFlush(transaction);
+
+		if (type === TransactionType.EXPENSE && category_id) {
+			await this.updateBudgetSpending(userId, category_id, amount, date);
+		}
+
 		return transaction;
 	}
 
-	async findAll(userId: string): Promise<Transaction[]> {
-		return this.transactionRepository.find({ user: { id: userId } });
+	async findAll(
+		userId: string,
+		options?: {
+			limit?: number;
+			startDate?: Date;
+			endDate?: Date;
+			type?: TransactionType;
+			search?: string;
+		},
+	) {
+		const where: any = { user: { id: userId } };
+
+		if (options?.startDate) {
+			where.date = { ...where.date, $gte: options.startDate };
+		}
+
+		if (options?.endDate) {
+			where.date = { ...where.date, $lte: options.endDate };
+		}
+
+		if (options?.type) {
+			where.type = options.type;
+		}
+
+		if (options?.search) {
+			where.$or = [
+				{ title: { $ilike: `%${options.search}%` } },
+				{ description: { $ilike: `%${options.search}%` } },
+			];
+		}
+
+		return this.transactionRepository.find(where, {
+			orderBy: { date: "DESC" },
+			limit: options?.limit,
+		});
 	}
 
 	async findOne(id: string, userId: string): Promise<Transaction> {
@@ -106,5 +147,31 @@ export class TransactionsService {
 	async remove(id: string, userId: string): Promise<void> {
 		const transaction = await this.findOne(id, userId);
 		await this.em.removeAndFlush(transaction);
+	}
+
+	private async updateBudgetSpending(
+		userId: string,
+		categoryId: string,
+		amount: number,
+		transactionDate: Date,
+	): Promise<void> {
+		const month = new Date(
+			transactionDate.getFullYear(),
+			transactionDate.getMonth(),
+			1,
+		);
+
+		const budget = await this.em.findOne(MonthlyBudget, {
+			user: userId,
+			category: categoryId,
+			month: month,
+		});
+
+		if (budget) {
+			budget.currentSpending = Number(budget.currentSpending) + Number(amount);
+			await this.em.flush();
+
+			await this.budgetsService["checkBudgetAlert"](budget, userId);
+		}
 	}
 }

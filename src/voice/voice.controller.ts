@@ -1,0 +1,90 @@
+import {
+	Controller,
+	Post,
+	UseInterceptors,
+	UploadedFile,
+	BadRequestException,
+} from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import {
+	ApiTags,
+	ApiOperation,
+	ApiResponse,
+	ApiBearerAuth,
+	ApiConsumes,
+} from "@nestjs/swagger";
+import { GetUser } from "../auth/get-user.decorator";
+import { User } from "../entities/user.entity";
+import { AiAdvisorService } from "../ai-advisor/ai-advisor.service";
+import { SubscriptionsService } from "../subscriptions/subscriptions.service";
+import { EntityManager } from "@mikro-orm/core";
+import { Category } from "../entities/category.entity";
+
+@ApiTags("Voice")
+@ApiBearerAuth()
+@Controller("voice")
+export class VoiceController {
+	constructor(
+		private readonly aiAdvisorService: AiAdvisorService,
+		private readonly subscriptionsService: SubscriptionsService,
+		private readonly em: EntityManager,
+	) {}
+
+	@Post("command")
+	@UseInterceptors(FileInterceptor("file"))
+	@ApiConsumes("multipart/form-data")
+	@ApiOperation({
+		summary: "Process voice command and extract transaction data",
+	})
+	@ApiResponse({
+		status: 201,
+		description: "Voice command processed successfully",
+	})
+	@ApiResponse({
+		status: 400,
+		description: "No file uploaded or processing failed",
+	})
+	@ApiResponse({
+		status: 402,
+		description: "Voice command limit reached for current plan",
+	})
+	async processVoiceCommand(@UploadedFile() file: any, @GetUser() user: User) {
+		if (!file) {
+			throw new BadRequestException("No file uploaded");
+		}
+
+		const hasCredit = await this.subscriptionsService.checkLimit(
+			user.id,
+			"voice",
+		);
+		if (!hasCredit) {
+			throw new BadRequestException(
+				"Voice command limit reached for your current plan",
+			);
+		}
+
+		const categories = await this.em.find(Category, { user: { id: user.id } });
+		const categoryNames = categories.map((c) => c.name);
+
+		try {
+			const parsedData = await this.aiAdvisorService.processAudio(
+				file.buffer,
+				file.mimetype,
+				user.defaultCurrency,
+				categoryNames,
+			);
+
+			if (parsedData.error) {
+				throw new BadRequestException(parsedData.error);
+			}
+
+			await this.subscriptionsService.incrementUsage(user.id, "voice");
+
+			return parsedData;
+		} catch (error) {
+			throw new BadRequestException(
+				"Failed to process voice command: " + (error as Error).message,
+			);
+		}
+	}
+}

@@ -6,6 +6,11 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { AuthController } from "./auth.controller";
 import { AuthGuard } from "./auth.guard";
 import { GoogleStrategy } from "./strategies/google.strategy";
+import { MailModule } from "../mail/mail.module";
+import { PasswordResetToken } from "../entities/password-reset-token.entity";
+import { MikroOrmModule } from "@mikro-orm/nestjs";
+import { SessionModule } from "./session.module";
+import { SessionService } from "./session.service";
 
 @Module({
 	imports: [
@@ -14,16 +19,20 @@ import { GoogleStrategy } from "./strategies/google.strategy";
 		JwtModule.registerAsync({
 			global: true,
 			imports: [ConfigModule],
+			inject: [ConfigService],
 			useFactory: async (configService: ConfigService) => ({
 				secret: configService.get<string>("JWT_SECRET"),
-				signOptions: { expiresIn: "7d" },
+				signOptions: { expiresIn: "30d" },
 			}),
-			inject: [ConfigService],
 		}),
+		MailModule,
+		MikroOrmModule.forFeature([PasswordResetToken]),
+		SessionModule,
 	],
 	providers: [
 		AuthService,
 		GoogleStrategy,
+		SessionService,
 		{
 			provide: "APP_GUARD",
 			useClass: AuthGuard,

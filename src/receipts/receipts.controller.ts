@@ -1,0 +1,104 @@
+import {
+	Controller,
+	Post,
+	UseInterceptors,
+	UploadedFile,
+	BadRequestException,
+} from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import {
+	ApiTags,
+	ApiOperation,
+	ApiResponse,
+	ApiBearerAuth,
+	ApiConsumes,
+} from "@nestjs/swagger";
+import { GetUser } from "../auth/get-user.decorator";
+import { User } from "../entities/user.entity";
+import { AiAdvisorService } from "../ai-advisor/ai-advisor.service";
+import { SubscriptionsService } from "../subscriptions/subscriptions.service";
+import { EntityManager } from "@mikro-orm/core";
+import { Receipt, ReceiptStatus } from "../entities/receipt.entity";
+import { Category } from "../entities/category.entity";
+import { FileUploadDto } from "./dto/file-upload.dto";
+
+@ApiTags("Receipts")
+@ApiBearerAuth()
+@Controller("receipts")
+export class ReceiptsController {
+	constructor(
+		private readonly aiAdvisorService: AiAdvisorService,
+		private readonly subscriptionsService: SubscriptionsService,
+		private readonly em: EntityManager,
+	) {}
+
+	@Post("scan")
+	@UseInterceptors(FileInterceptor("file"))
+	@ApiConsumes("multipart/form-data")
+	@ApiOperation({
+		summary: "Scan receipt and extract transaction data via OCR",
+	})
+	@ApiResponse({
+		status: 201,
+		description: "Receipt scanned and processed successfully",
+	})
+	@ApiResponse({
+		status: 400,
+		description: "No file uploaded or processing failed",
+	})
+	@ApiResponse({
+		status: 402,
+		description: "OCR limit reached for current plan",
+	})
+	async scanReceipt(@UploadedFile() dto: FileUploadDto, @GetUser() user: User) {
+		const file = dto.file;
+
+		if (!file) {
+			throw new BadRequestException("No file uploaded");
+		}
+
+		const hasCredit = await this.subscriptionsService.checkLimit(
+			user.id,
+			"ocr",
+		);
+		if (!hasCredit) {
+			throw new BadRequestException("OCR limit reached for your current plan");
+		}
+
+		const imageUrl = `data:${file.mimetype};base64,${file.buffer.toString("base64").substring(0, 50)}...`;
+
+		const receipt = new Receipt(user, imageUrl);
+		this.em.persist(receipt);
+
+		const categories = await this.em.find(Category, { user: { id: user.id } });
+		const categoryNames = categories.map((c) => c.name);
+
+		try {
+			const parsedData = await this.aiAdvisorService.processImage(
+				file.buffer,
+				file.mimetype,
+				user.defaultCurrency,
+				categoryNames,
+			);
+
+			if (parsedData.error) {
+				receipt.status = ReceiptStatus.FAILED;
+				receipt.ocrRawText = parsedData.error;
+			} else {
+				receipt.status = ReceiptStatus.PROCESSED;
+				receipt.parsedData = parsedData;
+				receipt.processedAt = new Date();
+				await this.subscriptionsService.incrementUsage(user.id, "ocr");
+			}
+
+			await this.em.flush();
+			return { receipt, parsedData };
+		} catch (error) {
+			receipt.status = ReceiptStatus.FAILED;
+			await this.em.flush();
+			throw new BadRequestException(
+				"Failed to process receipt: " + (error as Error).message,
+			);
+		}
+	}
+}

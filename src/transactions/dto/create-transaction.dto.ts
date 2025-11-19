@@ -8,6 +8,7 @@ import {
 	IsOptional,
 	IsObject,
 } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 enum TransactionType {
 	EXPENSE = "expense",
@@ -22,46 +23,93 @@ enum TransactionSource {
 }
 
 export class CreateTransactionDto {
+	@ApiPropertyOptional({
+		description: "Category ID for the transaction",
+		example: "550e8400-e29b-41d4-a716-446655440000",
+	})
 	@IsUUID()
 	@IsOptional()
 	category_id?: string;
 
+	@ApiProperty({
+		description: "Type of transaction",
+		enum: ["expense", "income"],
+		example: "expense",
+	})
 	@IsEnum(TransactionType)
 	@IsNotEmpty()
 	type: TransactionType;
 
+	@ApiProperty({
+		description: "Transaction title or description",
+		example: "Grocery Shopping",
+	})
 	@IsString()
 	@IsNotEmpty()
 	title: string;
 
+	@ApiProperty({
+		description: "Transaction amount",
+		example: 250.5,
+	})
 	@IsNumber()
 	@IsNotEmpty()
 	amount: number;
 
+	@ApiProperty({
+		description: "Currency code",
+		example: "EGP",
+	})
 	@IsString()
 	@IsNotEmpty()
 	currency: string;
 
+	@ApiProperty({
+		description: "Transaction date in ISO format",
+		example: "2024-01-15",
+	})
 	@IsDateString()
 	@IsNotEmpty()
 	date: Date;
 
+	@ApiPropertyOptional({
+		description: "Additional description for the transaction",
+		example: "Weekly grocery store visit",
+	})
 	@IsString()
 	@IsOptional()
 	description?: string;
 
+	@ApiProperty({
+		description: "Source of the transaction",
+		enum: ["manual", "voice", "receipt", "sms"],
+		example: "manual",
+	})
 	@IsEnum(TransactionSource)
 	@IsNotEmpty()
 	source: TransactionSource;
 
+	@ApiPropertyOptional({
+		description: "Receipt ID if transaction was created from receipt scanning",
+		example: "550e8400-e29b-41d4-a716-446655440000",
+	})
 	@IsUUID()
 	@IsOptional()
 	receipt_id?: string;
 
+	@ApiPropertyOptional({
+		description:
+			"SMS suggestion ID if transaction was created from SMS suggestion",
+		example: "550e8400-e29b-41d4-a716-446655440000",
+	})
 	@IsUUID()
 	@IsOptional()
 	sms_suggestion_id?: string;
 
+	@ApiPropertyOptional({
+		description: "Additional metadata for the transaction",
+		example: { merchant: "Carrefour", paymentMethod: "card" },
+	})
 	@IsObject()
 	@IsOptional()
 	metadata?: any;
