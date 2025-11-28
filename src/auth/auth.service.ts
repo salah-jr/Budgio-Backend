@@ -24,7 +24,7 @@ export class AuthService {
 		registerDto: RegisterDto,
 		ipAddress: string,
 		userAgent?: string,
-	): Promise<{ access_token: string; user: Partial<User> }> {
+	): Promise<{ access_token: string; user: User }> {
 		const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
 		const user = await this.usersService.create(
@@ -47,12 +47,7 @@ export class AuthService {
 
 		return {
 			access_token,
-			user: {
-				id: user.id,
-				fullName: user.fullName,
-				email: user.email,
-				profileImage: user.profileImage,
-			},
+			user,
 		};
 	}
 
@@ -60,7 +55,7 @@ export class AuthService {
 		loginDto: LoginDto,
 		ipAddress: string,
 		userAgent?: string,
-	): Promise<{ access_token: string; user: Partial<User> }> {
+	): Promise<{ access_token: string; user: User }> {
 		const user = await this.usersService.findByEmail(loginDto.email);
 
 		if (!user || !user.password) {
@@ -88,28 +83,18 @@ export class AuthService {
 
 		return {
 			access_token,
-			user: {
-				id: user.id,
-				fullName: user.fullName,
-				email: user.email,
-				profileImage: user.profileImage,
-			},
+			user,
 		};
 	}
 
-	async getUserByEmail(email: string): Promise<Partial<User>> {
+	async getUserByEmail(email: string): Promise<User> {
 		const user = await this.usersService.findByEmail(email);
 
 		if (!user) {
 			throw new UnauthorizedException("User not found");
 		}
 
-		return {
-			id: user.id,
-			fullName: user.fullName,
-			email: user.email,
-			profileImage: user.profileImage,
-		};
+		return user;
 	}
 
 	async validateOAuthUser(
