@@ -1,151 +1,151 @@
 import {
-	Body,
-	Controller,
-	Get,
-	HttpCode,
-	HttpStatus,
-	Post,
-	Request,
-	UseGuards,
-	Res,
-} from "@nestjs/common";
-import { Throttle } from "@nestjs/throttler";
-import { Public } from "./auth.guard";
-import { AuthService } from "./auth.service";
-import { RegisterDto } from "./dto/register.dto";
-import { LoginDto } from "./dto/login.dto";
-import { AuthGuard as PassportAuthGuard } from "@nestjs/passport";
-import type { Response } from "express";
-import { User } from "../entities/user.entity";
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Request,
+  UseGuards,
+  Res,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Public } from './auth.guard';
+import { AuthService } from './auth.service';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { AuthGuard as PassportAuthGuard } from '@nestjs/passport';
+import type { Response } from 'express';
+import { User } from '../entities/user.entity';
 import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from "@nestjs/swagger";
-import { ForgotPasswordDto } from "./dto/forgot-password.dto";
-import { ResetPasswordDto } from "./dto/reset-password.dto";
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 interface AuthenticatedRequest extends Request {
-	user: User & { access_token: string };
+  user: User & { access_token: string };
 }
 
-@ApiTags("Authentication")
-@Controller("auth")
+@ApiTags('Authentication')
+@Controller('auth')
 export class AuthController {
-	constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) {}
 
-	@Public()
-	@HttpCode(HttpStatus.CREATED)
-	@Post("register")
-	@ApiOperation({ summary: "Register a new user" })
-	@ApiResponse({ status: 201, description: "User successfully registered" })
-	@ApiResponse({ status: 400, description: "Invalid input data" })
-	@ApiResponse({ status: 409, description: "Email already exists" })
-	register(@Body() registerDto: RegisterDto, @Request() req: any) {
-		const ipAddress = req.ip || req.connection.remoteAddress || "0.0.0.0";
-		const userAgent = req.headers["user-agent"];
-		return this.authService.register(registerDto, ipAddress, userAgent);
-	}
+  @Public()
+  @HttpCode(HttpStatus.CREATED)
+  @Post('register')
+  @ApiOperation({ summary: 'Register a new user' })
+  @ApiResponse({ status: 201, description: 'User successfully registered' })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 409, description: 'Email already exists' })
+  register(@Body() registerDto: RegisterDto, @Request() req: any) {
+    const ipAddress = req.ip || req.connection.remoteAddress || '0.0.0.0';
+    const userAgent = req.headers['user-agent'];
+    return this.authService.register(registerDto, ipAddress, userAgent);
+  }
 
-	@Public()
-	@HttpCode(HttpStatus.OK)
-	@Post("login")
-	@ApiOperation({ summary: "Login with email and password" })
-	@ApiResponse({ status: 200, description: "User successfully logged in" })
-	@ApiResponse({ status: 401, description: "Invalid credentials" })
-	login(@Body() loginDto: LoginDto, @Request() req: any) {
-		const ipAddress = req.ip || req.connection.remoteAddress || "0.0.0.0";
-		const userAgent = req.headers["user-agent"];
-		return this.authService.login(loginDto, ipAddress, userAgent);
-	}
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('login')
+  @ApiOperation({ summary: 'Login with email and password' })
+  @ApiResponse({ status: 200, description: 'User successfully logged in' })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  login(@Body() loginDto: LoginDto, @Request() req: any) {
+    const ipAddress = req.ip || req.connection.remoteAddress || '0.0.0.0';
+    const userAgent = req.headers['user-agent'];
+    return this.authService.login(loginDto, ipAddress, userAgent);
+  }
 
-	@ApiBearerAuth()
-	@Get("profile")
-	@ApiOperation({ summary: "Get current user profile" })
-	@ApiResponse({
-		status: 200,
-		description: "User profile retrieved successfully",
-	})
-	@ApiResponse({ status: 401, description: "Unauthorized" })
-	getProfile(@Request() req: AuthenticatedRequest) {
-		return this.authService.getUserByEmail(req.user.email);
-	}
+  @ApiBearerAuth()
+  @Get('profile')
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({
+    status: 200,
+    description: 'User profile retrieved successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getProfile(@Request() req: AuthenticatedRequest) {
+    return this.authService.getUserByEmail(req.user.email);
+  }
 
-	@ApiBearerAuth()
-	@HttpCode(HttpStatus.OK)
-	@Post("logout")
-	@ApiOperation({ summary: "Logout current user" })
-	@ApiResponse({ status: 200, description: "User successfully logged out" })
-	@ApiResponse({ status: 401, description: "Unauthorized" })
-	logout() {
-		return { message: "Logged out successfully" };
-	}
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Post('logout')
+  @ApiOperation({ summary: 'Logout current user' })
+  @ApiResponse({ status: 200, description: 'User successfully logged out' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  logout() {
+    return { message: 'Logged out successfully' };
+  }
 
-	@Public()
-	@Get("google")
-	@UseGuards(PassportAuthGuard("google"))
-	@ApiOperation({ summary: "Initiate Google OAuth login" })
-	@ApiResponse({ status: 302, description: "Redirects to Google OAuth" })
-	googleLogin() {}
+  @Public()
+  @Get('google')
+  @UseGuards(PassportAuthGuard('google'))
+  @ApiOperation({ summary: 'Initiate Google OAuth login' })
+  @ApiResponse({ status: 302, description: 'Redirects to Google OAuth' })
+  googleLogin() {}
 
-	@Public()
-	@Get("google/callback")
-	@UseGuards(PassportAuthGuard("google"))
-	@ApiOperation({ summary: "Google OAuth callback" })
-	@ApiResponse({ status: 302, description: "Redirects to frontend with token" })
-	@ApiResponse({ status: 401, description: "Authentication failed" })
-	googleCallback(@Request() req: AuthenticatedRequest, @Res() res: Response) {
-		const { access_token } = req.user;
-		return res.redirect(
-			`${process.env.FRONTEND_URL || "http://localhost:3000"}/auth/callback?token=${access_token}`,
-		);
-	}
+  @Public()
+  @Get('google/callback')
+  @UseGuards(PassportAuthGuard('google'))
+  @ApiOperation({ summary: 'Google OAuth callback' })
+  @ApiResponse({ status: 302, description: 'Redirects to frontend with token' })
+  @ApiResponse({ status: 401, description: 'Authentication failed' })
+  googleCallback(@Request() req: AuthenticatedRequest, @Res() res: Response) {
+    const { access_token } = req.user;
+    return res.redirect(
+      `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${access_token}`,
+    );
+  }
 
-	@Public()
-	@Get("apple")
-	@UseGuards(PassportAuthGuard("apple"))
-	@ApiOperation({ summary: "Initiate Apple OAuth login" })
-	@ApiResponse({ status: 302, description: "Redirects to Apple OAuth" })
-	appleLogin() {}
+  @Public()
+  @Get('apple')
+  @UseGuards(PassportAuthGuard('apple'))
+  @ApiOperation({ summary: 'Initiate Apple OAuth login' })
+  @ApiResponse({ status: 302, description: 'Redirects to Apple OAuth' })
+  appleLogin() {}
 
-	@Public()
-	@Get("apple/callback")
-	@UseGuards(PassportAuthGuard("apple"))
-	@ApiOperation({ summary: "Apple OAuth callback" })
-	@ApiResponse({ status: 302, description: "Redirects to frontend with token" })
-	@ApiResponse({ status: 401, description: "Authentication failed" })
-	appleCallback(@Request() req: AuthenticatedRequest, @Res() res: Response) {
-		const { access_token } = req.user;
-		return res.redirect(
-			`${process.env.FRONTEND_URL || "http://localhost:3000"}/auth/callback?token=${access_token}`,
-		);
-	}
+  @Public()
+  @Get('apple/callback')
+  @UseGuards(PassportAuthGuard('apple'))
+  @ApiOperation({ summary: 'Apple OAuth callback' })
+  @ApiResponse({ status: 302, description: 'Redirects to frontend with token' })
+  @ApiResponse({ status: 401, description: 'Authentication failed' })
+  appleCallback(@Request() req: AuthenticatedRequest, @Res() res: Response) {
+    const { access_token } = req.user;
+    return res.redirect(
+      `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${access_token}`,
+    );
+  }
 
-	@Public()
-	@Throttle({ default: { limit: 3, ttl: 3600000 } })
-	@HttpCode(HttpStatus.OK)
-	@Post("forgot-password")
-	@ApiOperation({ summary: "Request password reset" })
-	@ApiResponse({
-		status: 200,
-		description: "Password reset email sent if user exists",
-	})
-	@ApiResponse({ status: 429, description: "Too many requests" })
-	forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
-		return this.authService.requestPasswordReset(forgotPasswordDto.email);
-	}
+  @Public()
+  @Throttle({ default: { limit: 3, ttl: 3600000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Request password reset' })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset email sent if user exists',
+  })
+  @ApiResponse({ status: 429, description: 'Too many requests' })
+  forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
+    return this.authService.requestPasswordReset(forgotPasswordDto.email);
+  }
 
-	@Public()
-	@HttpCode(HttpStatus.OK)
-	@Post("reset-password")
-	@ApiOperation({ summary: "Reset password with token" })
-	@ApiResponse({ status: 200, description: "Password successfully reset" })
-	@ApiResponse({ status: 401, description: "Invalid or expired token" })
-	resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
-		return this.authService.resetPassword(
-			resetPasswordDto.token,
-			resetPasswordDto.newPassword,
-		);
-	}
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Reset password with token' })
+  @ApiResponse({ status: 200, description: 'Password successfully reset' })
+  @ApiResponse({ status: 401, description: 'Invalid or expired token' })
+  resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
+    return this.authService.resetPassword(
+      resetPasswordDto.token,
+      resetPasswordDto.newPassword,
+    );
+  }
 }

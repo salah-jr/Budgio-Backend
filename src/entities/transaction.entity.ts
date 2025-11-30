@@ -1,93 +1,93 @@
 import {
-	Entity,
-	Property,
-	Enum,
-	ManyToOne,
-	OneToOne,
-	Index,
-	types,
-	Filter,
-} from "@mikro-orm/core";
-import { BaseEntity } from "./base.entity";
-import { User } from "./user.entity";
-import { Category } from "./category.entity";
-import { Receipt } from "./receipt.entity";
-import { SmsSuggestion } from "./sms-suggestion.entity";
+  Entity,
+  Property,
+  Enum,
+  ManyToOne,
+  OneToOne,
+  Index,
+  types,
+  Filter,
+} from '@mikro-orm/core';
+import { BaseEntity } from './base.entity';
+import { User } from './user.entity';
+import { Category } from './category.entity';
+import { Receipt } from './receipt.entity';
+import { SmsSuggestion } from './sms-suggestion.entity';
 
 export enum TransactionType {
-	EXPENSE = "expense",
-	INCOME = "income",
+  EXPENSE = 'expense',
+  INCOME = 'income',
 }
 
 export enum TransactionSource {
-	MANUAL = "manual",
-	VOICE = "voice",
-	RECEIPT = "receipt",
-	SMS = "sms",
+  MANUAL = 'manual',
+  VOICE = 'voice',
+  RECEIPT = 'receipt',
+  SMS = 'sms',
 }
 
-@Entity({ tableName: "transactions" })
+@Entity({ tableName: 'transactions' })
 @Filter({
-	name: "user",
-	cond: (args) => ({ user: { id: args.userId } }),
+  name: 'user',
+  cond: (args) => ({ user: { id: args.userId } }),
 })
-@Index({ properties: ["user", "date"] })
-@Index({ properties: ["user", "createdAt"] })
-@Index({ properties: ["category", "date"] })
-@Index({ properties: ["user", "type", "date"] })
+@Index({ properties: ['user', 'date'] })
+@Index({ properties: ['user', 'createdAt'] })
+@Index({ properties: ['category', 'date'] })
+@Index({ properties: ['user', 'type', 'date'] })
 export class Transaction extends BaseEntity {
-	@ManyToOne(() => User)
-	user!: User;
+  @ManyToOne(() => User)
+  user!: User;
 
-	@ManyToOne(() => Category, { nullable: true })
-	category?: Category;
+  @ManyToOne(() => Category, { nullable: true })
+  category?: Category;
 
-	@Enum(() => TransactionType)
-	type: TransactionType;
+  @Enum(() => TransactionType)
+  type: TransactionType;
 
-	@Property()
-	title: string;
+  @Property()
+  title: string;
 
-	@Property({ type: types.decimal, precision: 10, scale: 2 })
-	amount: number;
+  @Property({ type: types.decimal, precision: 10, scale: 2 })
+  amount: number;
 
-	@Property()
-	currency: string;
+  @Property()
+  currency: string;
 
-	@Property({ type: types.date })
-	date: Date;
+  @Property({ type: types.date })
+  date: Date;
 
-	@Property({ type: types.text, nullable: true })
-	description?: string;
+  @Property({ type: types.text, nullable: true })
+  description?: string;
 
-	@Enum(() => TransactionSource)
-	source: TransactionSource;
+  @Enum(() => TransactionSource)
+  source: TransactionSource;
 
-	@OneToOne(() => Receipt, { nullable: true })
-	receipt?: Receipt;
+  @OneToOne(() => Receipt, { nullable: true })
+  receipt?: Receipt;
 
-	@OneToOne(() => SmsSuggestion, { nullable: true })
-	smsSuggestion?: SmsSuggestion;
+  @OneToOne(() => SmsSuggestion, { nullable: true })
+  smsSuggestion?: SmsSuggestion;
 
-	@Property({ type: types.json, nullable: true })
-	metadata: object | null = null;
+  @Property({ type: types.json, nullable: true })
+  metadata: object | null = null;
 
-	constructor(
-		user: User,
-		type: TransactionType,
-		title: string,
-		amount: number,
-		currency: string,
-		date: Date,
-		source: TransactionSource,
-	) {
-		super();
-		this.user = user;
-		this.type = type;
-		this.title = title;
-		this.amount = amount;
-		this.currency = currency;
-		this.date = date;
-		this.source = source;
-	}
+  constructor(
+    user: User,
+    type: TransactionType,
+    title: string,
+    amount: number,
+    currency: string,
+    date: Date,
+    source: TransactionSource,
+  ) {
+    super();
+    this.user = user;
+    this.type = type;
+    this.title = title;
+    this.amount = amount;
+    this.currency = currency;
+    this.date = date;
+    this.source = source;
+  }
 }

@@ -1,6 +1,10 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty } from '@nestjs/swagger';
 
 export class FileUploadDto {
-	@ApiProperty({ type: "string", format: "binary", description: "File to upload" })
-	file: Express.Multer.File;
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    description: 'File to upload',
+  })
+  file: Express.Multer.File;
 }
