@@ -78,7 +78,11 @@ export class AuthController {
   @ApiOperation({ summary: 'Logout current user' })
   @ApiResponse({ status: 200, description: 'User successfully logged out' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  logout() {
+  async logout(@Request() req: any) {
+    const token = req.headers?.authorization?.split(' ')[1];
+    if (token) {
+      await this.authService.revokeSessionByToken(token);
+    }
     return { message: 'Logged out successfully' };
   }
 

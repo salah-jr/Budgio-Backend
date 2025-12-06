@@ -104,7 +104,6 @@ export class AuthService {
     name: string,
     ipAddress: string,
     userAgent?: string,
-    profileImage?: string,
   ): Promise<{ access_token: string; user: Partial<User> }> {
     let user = await this.usersService.findByProviderAndProviderId(
       provider,
@@ -126,7 +125,6 @@ export class AuthService {
         undefined,
         provider,
         providerId,
-        profileImage,
       );
     }
 
@@ -146,7 +144,6 @@ export class AuthService {
         id: user.id,
         fullName: user.fullName,
         email: user.email,
-        profileImage: user.profileImage,
       },
     };
   }
@@ -211,5 +208,9 @@ export class AuthService {
     await this.em.persistAndFlush([resetToken.user, resetToken]);
 
     return { message: 'Password has been reset successfully' };
+  }
+
+  async revokeSessionByToken(token: string): Promise<void> {
+    await this.sessionService.revokeSessionByToken(token);
   }
 }

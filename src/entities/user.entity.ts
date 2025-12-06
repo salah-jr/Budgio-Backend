@@ -50,9 +50,6 @@ export class User extends BaseEntity {
   isActive: boolean = true;
 
   @Property({ nullable: true })
-  profileImage?: string;
-
-  @Property({ nullable: true })
   profileImageFileId?: string;
 
   @Enum(() => AuthProvider)

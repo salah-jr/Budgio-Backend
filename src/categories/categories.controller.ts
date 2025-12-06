@@ -18,6 +18,7 @@ import {
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ReorderCategoriesDto } from './dto/reorder-categories.dto';
 import { GetUser } from '../auth/get-user.decorator';
 import { User } from '../entities/user.entity';
 
@@ -64,6 +65,24 @@ export class CategoriesController {
   })
   findOne(@Param('id') id: string, @GetUser() user: User) {
     return this.categoriesService.findOne(id, user);
+  }
+
+  @Patch('reorder')
+  @ApiOperation({ summary: 'Reorder user categories' })
+  @ApiResponse({
+    status: 200,
+    description: 'Categories reordered successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid category data or categories do not belong to user',
+  })
+  @HttpCode(HttpStatus.OK)
+  async reorder(
+    @GetUser() user: User,
+    @Body() reorderDto: ReorderCategoriesDto,
+  ) {
+    return this.categoriesService.reorder(user, reorderDto);
   }
 
   @Patch(':id')

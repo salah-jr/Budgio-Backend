@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsBoolean,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -36,4 +37,12 @@ export class CreateCategoryDto {
   @IsNumber()
   @IsOptional()
   displayOrder?: number;
+
+  @ApiPropertyOptional({
+    example: false,
+    description: 'Whether this is the default category',
+  })
+  @IsBoolean()
+  @IsOptional()
+  isDefault?: boolean;
 }

@@ -68,6 +68,14 @@ export class SessionService {
     }
   }
 
+  async revokeSessionByToken(token: string): Promise<void> {
+    const session = await this.em.findOne(UserSession, { token });
+    if (session) {
+      session.isActive = false;
+      await this.em.flush();
+    }
+  }
+
   async revokeAllSessions(userId: string, exceptToken?: string): Promise<void> {
     const sessions = await this.em.find(UserSession, {
       user: userId,
@@ -80,6 +88,15 @@ export class SessionService {
     });
 
     await this.em.flush();
+  }
+
+  async isSessionActive(token: string): Promise<boolean> {
+    const session = await this.em.findOne(UserSession, {
+      token,
+      isActive: true,
+      expiresAt: { $gt: new Date() },
+    });
+    return !!session;
   }
 
   async cleanupExpiredSessions(): Promise<void> {

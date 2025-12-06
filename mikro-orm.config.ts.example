@@ -19,6 +19,7 @@ const config = {
 	user: "postgres",
 	password: "password",
 	metadataProvider: TsMorphMetadataProvider,
+	allowGlobalContext: true,
 	migrations: {
 		tableName: "mikro_orm_migrations", // name of database table with log of executed transactions
 		path: "./migrations", // path to the folder with migrations

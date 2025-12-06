@@ -14,6 +14,7 @@ import {
 import { SubscriptionsService } from './subscriptions.service';
 import { GetUser } from '../auth/get-user.decorator';
 import { User } from '../entities/user.entity';
+import { Public } from 'src/auth/auth.guard';
 
 @ApiTags('Subscriptions')
 @Controller('subscriptions')
@@ -21,6 +22,7 @@ export class SubscriptionsController {
   constructor(private readonly subscriptionsService: SubscriptionsService) {}
 
   @Get('plans')
+  @Public()
   @ApiOperation({ summary: 'Get all available subscription plans' })
   @ApiResponse({
     status: 200,
@@ -89,6 +91,7 @@ export class SubscriptionsController {
   }
 
   @Post('seed-plans')
+  @Public()
   @ApiOperation({ summary: 'Seed subscription plans (development only)' })
   @ApiResponse({
     status: 200,

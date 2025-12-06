@@ -7,10 +7,13 @@ export class MinioService implements OnModuleInit {
   private readonly logger = new Logger(MinioService.name);
   private minioClient: Minio.Client;
   private readonly bucketName: string;
+  private readonly publicUrl: string | null;
 
   constructor(private configService: ConfigService) {
     this.bucketName =
       this.configService.get<string>('MINIO_BUCKET_NAME') || 'budgio-files';
+
+    this.publicUrl = this.configService.get<string>('MINIO_PUBLIC_URL') || null;
 
     this.minioClient = new Minio.Client({
       endPoint: this.configService.get<string>('MINIO_ENDPOINT') || 'localhost',
@@ -111,11 +114,18 @@ export class MinioService implements OnModuleInit {
     expirySeconds: number = 3600,
   ): Promise<string> {
     try {
-      const url = await this.minioClient.presignedGetObject(
+      let url = await this.minioClient.presignedGetObject(
         bucketName,
         key,
         expirySeconds,
       );
+
+      if (this.publicUrl) {
+        const urlObj = new URL(url);
+        const publicUrlObj = new URL(this.publicUrl);
+        url = url.replace(urlObj.origin, publicUrlObj.origin);
+      }
+
       return url;
     } catch (error) {
       this.logger.error(`Error generating presigned URL for ${key}:`, error);

@@ -15,11 +15,6 @@ export class UpdateUserDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  profileImage?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
   defaultCurrency?: string;
 
   @ApiPropertyOptional()
@@ -31,4 +26,9 @@ export class UpdateUserDto {
   @IsOptional()
   @IsBoolean()
   onboardingCompleted?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  enableDailyReminder?: boolean;
 }

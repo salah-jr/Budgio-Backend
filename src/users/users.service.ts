@@ -5,6 +5,8 @@ import { AuthProvider, User } from '../entities/user.entity';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { FileService } from '../storage/file.service';
 import { FileCategory } from '../entities/file-metadata.entity';
+import { CategoriesService } from '../categories/categories.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 
 @Injectable()
 export class UsersService {
@@ -14,6 +16,8 @@ export class UsersService {
     @InjectRepository(User)
     private readonly userRepository: EntityRepository<User>,
     private readonly fileService: FileService,
+    private readonly categoriesService: CategoriesService,
+    private readonly subscriptionsService: SubscriptionsService,
   ) {}
 
   async create(
@@ -22,7 +26,6 @@ export class UsersService {
     password?: string,
     provider: AuthProvider = AuthProvider.EMAIL,
     providerId?: string,
-    profileImage?: string,
   ): Promise<User> {
     const existingUser = await this.userRepository.findOne({ email });
     if (existingUser) {
@@ -31,15 +34,15 @@ export class UsersService {
 
     const user = new User(email, name, provider, providerId, password);
 
-    if (profileImage) {
-      user.profileImage = profileImage;
-    }
-
     if (provider !== AuthProvider.EMAIL) {
       user.isEmailVerified = true;
     }
 
     await this.userRepository.getEntityManager().persistAndFlush(user);
+
+    // Seed predefined categories for new user
+    await this.categoriesService.seedPredefinedCategories(user);
+
     return user;
   }
 
@@ -54,10 +57,6 @@ export class UsersService {
       user.email = updateData.email;
     }
 
-    if (updateData.profileImage) {
-      user.profileImage = updateData.profileImage;
-    }
-
     if (updateData.defaultCurrency) {
       user.defaultCurrency = updateData.defaultCurrency;
     }
@@ -68,6 +67,10 @@ export class UsersService {
 
     if (updateData.onboardingCompleted !== undefined) {
       user.onboardingCompleted = updateData.onboardingCompleted;
+    }
+
+    if (updateData.enableDailyReminder !== undefined) {
+      user.enableDailyReminder = updateData.enableDailyReminder;
     }
 
     await this.userRepository.getEntityManager().persistAndFlush(user);
@@ -117,10 +120,36 @@ export class UsersService {
 
     const url = await this.fileService.getFileUrl(user, fileMetadata.id);
 
-    user.profileImage = url;
     user.profileImageFileId = fileMetadata.id;
     await this.userRepository.getEntityManager().persistAndFlush(user);
 
     return { user, url };
+  }
+
+  async getCurrentUser(userId: string): Promise<any> {
+    const user = await this.userRepository.findOneOrFail({ id: userId });
+
+    let profileImage: string | undefined;
+    if (user.profileImageFileId) {
+      try {
+        profileImage = await this.fileService.getFileUrl(
+          user,
+          user.profileImageFileId,
+          3600,
+        );
+      } catch (error) {
+        this.logger.warn(`Failed to get profile image URL for user ${userId}`);
+      }
+    }
+
+    const subscription = await this.subscriptionsService.getCurrentSubscription(
+      userId,
+    );
+
+    return {
+      ...user,
+      profileImage,
+      subscription,
+    };
   }
 }

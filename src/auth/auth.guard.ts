@@ -10,6 +10,7 @@ import { SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { User } from '../entities/user.entity';
 import { UsersService } from '../users/users.service';
+import { SessionService } from './session.service';
 
 declare module 'express' {
   interface Request {
@@ -23,6 +24,7 @@ export class AuthGuard implements CanActivate {
     private jwtService: JwtService,
     private reflector: Reflector,
     private usersService: UsersService,
+    private sessionService: SessionService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -47,6 +49,13 @@ export class AuthGuard implements CanActivate {
       if (!user) {
         throw new UnauthorizedException();
       }
+
+      const isActive = await this.sessionService.isSessionActive(token);
+      if (!isActive) {
+        throw new UnauthorizedException('Session has been invalidated or expired');
+      }
+
+      await this.sessionService.updateSessionActivity(token);
 
       request.user = user;
     } catch {

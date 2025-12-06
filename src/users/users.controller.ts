@@ -21,21 +21,25 @@ import {
 } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { FileService } from 'src/storage/file.service';
 
 @ApiTags('Users')
 @ApiBearerAuth()
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly fileService: FileService,
+  ) {}
 
   @Get('me')
-  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiOperation({ summary: 'Get current user profile with subscription' })
   @ApiResponse({
     status: 200,
-    description: 'User profile retrieved successfully',
+    description: 'User profile with subscription retrieved successfully',
   })
-  getProfile(@GetUser() user: User) {
-    return user;
+  async getProfile(@GetUser() user: User) {
+    return this.usersService.getCurrentUser(user.id);
   }
 
   @Post('update')
@@ -82,7 +86,6 @@ export class UsersController {
         id: result.user.id,
         fullName: result.user.fullName,
         email: result.user.email,
-        profileImage: result.user.profileImage,
       },
     };
   }

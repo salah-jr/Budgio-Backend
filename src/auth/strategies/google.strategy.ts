@@ -34,10 +34,9 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     profile: GoogleProfile,
     done: (error: Error | null, user?: any, info?: any) => void,
   ): Promise<void> {
-    const { id, displayName, emails, photos } = profile;
+    const { id, displayName, emails } = profile;
 
     const email = emails?.[0]?.value;
-    const profileImage = photos?.[0]?.value;
 
     if (!email) {
       return done(new Error('Email not provided by Google'), false);
@@ -54,7 +53,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         displayName,
         ipAddress,
         userAgent,
-        profileImage,
       );
 
       done(null, result);
