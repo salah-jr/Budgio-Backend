@@ -33,7 +33,7 @@ export class CreateSavingsContributionDto {
   })
   @IsDateString()
   @IsNotEmpty()
-  date: Date;
+  date: string;
 
   @ApiPropertyOptional({
     description: 'Optional notes about the contribution',
