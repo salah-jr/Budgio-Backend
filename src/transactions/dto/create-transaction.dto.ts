@@ -70,7 +70,7 @@ export class CreateTransactionDto {
   })
   @IsDateString()
   @IsNotEmpty()
-  date: Date;
+  date: string;
 
   @ApiPropertyOptional({
     description: 'Additional description for the transaction',

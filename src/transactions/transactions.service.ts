@@ -50,7 +50,7 @@ export class TransactionsService {
       title,
       amount,
       currency,
-      date,
+      new Date(date),
       source,
     );
 
@@ -79,7 +79,7 @@ export class TransactionsService {
     await this.em.persistAndFlush(transaction);
 
     if (type === TransactionType.EXPENSE && category_id) {
-      await this.updateBudgetSpending(userId, category_id, amount, date);
+      await this.updateBudgetSpending(userId, category_id, amount, new Date(date));
     }
 
     return transaction;
@@ -139,7 +139,11 @@ export class TransactionsService {
     userId: string,
   ): Promise<Transaction> {
     const transaction = await this.findOne(id, userId);
-    this.transactionRepository.assign(transaction, updateTransactionDto);
+    const { date, ...rest } = updateTransactionDto;
+    this.transactionRepository.assign(transaction, rest);
+    if (date) {
+      transaction.date = new Date(date);
+    }
     await this.em.flush();
     return transaction;
   }

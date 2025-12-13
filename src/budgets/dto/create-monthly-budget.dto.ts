@@ -16,7 +16,7 @@ export class CreateMonthlyBudgetDto {
   })
   @IsDateString()
   @IsNotEmpty()
-  month: Date;
+  month: string;
 
   @ApiProperty({
     description: 'Allocated budget amount for the month',
