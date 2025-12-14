@@ -81,6 +81,12 @@ export class TransactionsController {
     description: 'Search by transaction title',
     example: 'grocery',
   })
+  @ApiQuery({
+    name: 'categoryId',
+    required: false,
+    description: 'Filter by category ID',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
   @ApiResponse({
     status: 200,
     description: 'List of transactions retrieved successfully',
@@ -93,6 +99,7 @@ export class TransactionsController {
     @Query('endDate') endDate?: string,
     @Query('type') type?: TransactionType,
     @Query('search') search?: string,
+    @Query('categoryId') categoryId?: string,
   ) {
     return this.transactionsService.findAll(user.id, {
       limit: limit ? Number(limit) : undefined,
@@ -100,6 +107,7 @@ export class TransactionsController {
       endDate: endDate ? new Date(endDate) : undefined,
       type,
       search,
+      categoryId,
     });
   }
 

@@ -40,13 +40,13 @@ export class CreateTransactionDto {
   @IsNotEmpty()
   type: TransactionType;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Transaction title or description',
     example: 'Grocery Shopping',
   })
   @IsString()
-  @IsNotEmpty()
-  title: string;
+  @IsOptional()
+  title?: string;
 
   @ApiProperty({
     description: 'Transaction amount',
@@ -56,13 +56,13 @@ export class CreateTransactionDto {
   @IsNotEmpty()
   amount: number;
 
-  @ApiProperty({
-    description: 'Currency code',
+  @ApiPropertyOptional({
+    description: 'Currency code (defaults to user default currency if not provided)',
     example: 'EGP',
   })
   @IsString()
-  @IsNotEmpty()
-  currency: string;
+  @IsOptional()
+  currency?: string;
 
   @ApiProperty({
     description: 'Transaction date in ISO format',

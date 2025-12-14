@@ -45,8 +45,8 @@ export class Transaction extends BaseEntity {
   @Enum(() => TransactionType)
   type: TransactionType;
 
-  @Property()
-  title: string;
+  @Property({ nullable: true })
+  title?: string;
 
   @Property({ type: types.decimal, precision: 10, scale: 2 })
   amount: number;
@@ -75,7 +75,7 @@ export class Transaction extends BaseEntity {
   constructor(
     user: User,
     type: TransactionType,
-    title: string,
+    title: string | undefined,
     amount: number,
     currency: string,
     date: Date,

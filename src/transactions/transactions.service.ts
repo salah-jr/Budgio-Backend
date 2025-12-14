@@ -44,12 +44,14 @@ export class TransactionsService {
       metadata,
     } = createTransactionDto;
 
+    const transactionCurrency = currency || user.defaultCurrency;
+
     const transaction = new Transaction(
       user,
       type,
-      title,
+      title || undefined,
       amount,
-      currency,
+      transactionCurrency,
       new Date(date),
       source,
     );
@@ -78,6 +80,7 @@ export class TransactionsService {
 
     await this.em.persistAndFlush(transaction);
 
+    console.log(type === TransactionType.EXPENSE && category_id);
     if (type === TransactionType.EXPENSE && category_id) {
       await this.updateBudgetSpending(userId, category_id, amount, new Date(date));
     }
@@ -93,6 +96,7 @@ export class TransactionsService {
       endDate?: Date;
       type?: TransactionType;
       search?: string;
+      categoryId?: string;
     },
   ) {
     const where: any = { user: { id: userId } };
@@ -114,6 +118,10 @@ export class TransactionsService {
         { title: { $ilike: `%${options.search}%` } },
         { description: { $ilike: `%${options.search}%` } },
       ];
+    }
+
+    if (options?.categoryId) {
+      where.category = options.categoryId;
     }
 
     return this.transactionRepository.find(where, {
@@ -142,17 +150,71 @@ export class TransactionsService {
     userId: string,
   ): Promise<Transaction> {
     const transaction = await this.findOne(id, userId);
-    const { date, ...rest } = updateTransactionDto;
+
+    const oldType = transaction.type;
+    const oldCategoryId = transaction.category?.id;
+    const oldAmount = transaction.amount;
+    const oldDate = transaction.date;
+
+    const { date, category_id, ...rest } = updateTransactionDto;
     this.transactionRepository.assign(transaction, rest);
+
     if (date) {
       transaction.date = new Date(date);
     }
+
+    if (category_id !== undefined) {
+      if (category_id) {
+        const category = await this.em.findOne(Category, { id: category_id });
+        if (category) transaction.category = category;
+      } else {
+        transaction.category = undefined;
+      }
+    }
+
     await this.em.flush();
+
+    const newType = transaction.type;
+    const newCategoryId = transaction.category?.id;
+    const newAmount = transaction.amount;
+    const newDate = transaction.date;
+
+    if (oldType === TransactionType.EXPENSE && oldCategoryId) {
+      await this.updateBudgetSpending(
+        userId,
+        oldCategoryId,
+        -oldAmount,
+        oldDate,
+      );
+    }
+
+    if (newType === TransactionType.EXPENSE && newCategoryId) {
+      await this.updateBudgetSpending(
+        userId,
+        newCategoryId,
+        newAmount,
+        newDate,
+      );
+    }
+
     return transaction;
   }
 
   async remove(id: string, userId: string): Promise<void> {
     const transaction = await this.findOne(id, userId);
+
+    if (
+      transaction.type === TransactionType.EXPENSE &&
+      transaction.category?.id
+    ) {
+      await this.updateBudgetSpending(
+        userId,
+        transaction.category.id,
+        -transaction.amount,
+        transaction.date,
+      );
+    }
+
     await this.em.removeAndFlush(transaction);
   }
 
@@ -163,9 +225,11 @@ export class TransactionsService {
     transactionDate: Date,
   ): Promise<void> {
     const month = new Date(
-      transactionDate.getFullYear(),
-      transactionDate.getMonth(),
-      1,
+      Date.UTC(
+        transactionDate.getUTCFullYear(),
+        transactionDate.getUTCMonth(),
+        1,
+      ),
     );
 
     const budget = await this.em.findOne(MonthlyBudget, {
