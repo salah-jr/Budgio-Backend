@@ -119,6 +119,7 @@ export class TransactionsService {
     return this.transactionRepository.find(where, {
       orderBy: { date: 'DESC' },
       limit: options?.limit,
+      populate: ['category'],
     });
   }
 
@@ -126,6 +127,8 @@ export class TransactionsService {
     const transaction = await this.transactionRepository.findOne({
       id,
       user: { id: userId },
+    }, {
+      populate: ['category'],
     });
     if (!transaction) {
       throw new NotFoundException('Transaction not found');
