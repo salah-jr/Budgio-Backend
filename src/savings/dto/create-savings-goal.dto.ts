@@ -31,7 +31,7 @@ export class CreateSavingsGoalDto {
   })
   @IsDateString()
   @IsOptional()
-  deadline?: Date;
+  deadline?: string;
 
   @ApiPropertyOptional({
     description:
