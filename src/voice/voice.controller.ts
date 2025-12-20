@@ -99,10 +99,8 @@ export class VoiceController {
 
       return parsedData;
     } catch (error: any) {
-      // Handle specific AI errors
       const errorMessage = error.message || 'Failed to process voice command';
 
-      // Check for quota/rate limit errors
       if (
         error.code === 429 ||
         error.status === 429 ||
@@ -115,7 +113,6 @@ export class VoiceController {
         );
       }
 
-      // Check for other AI service errors
       if (
         errorMessage.toLowerCase().includes('api key') ||
         errorMessage.toLowerCase().includes('authentication')
@@ -125,7 +122,6 @@ export class VoiceController {
         );
       }
 
-      // Generic error
       throw new BadRequestException(
         'Failed to process voice command. Please speak clearly and try again.',
       );
