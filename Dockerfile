@@ -23,8 +23,8 @@ COPY --from=builder /app/dist ./dist
 RUN apk add --no-cache tini
 
 RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nestjs -u 1001 && \
-    chown -R nestjs:nodejs /app
+  adduser -S nestjs -u 1001 && \
+  chown -R nestjs:nodejs /app
 
 USER nestjs
 
@@ -35,4 +35,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
 
 ENTRYPOINT ["/sbin/tini", "--"]
 
-CMD ["node", "dist/main"]
+CMD ["node", "dist/src/main"]

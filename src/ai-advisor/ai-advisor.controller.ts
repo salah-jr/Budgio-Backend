@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Res } from '@nestjs/common';
+import { Controller, Post, Body, Res, BadRequestException } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -38,8 +38,37 @@ export class AiAdvisorController {
     description: 'Failed to generate response from AI',
   })
   async getAdvice(@Body() dto: GetAdviceDto) {
-    const advice = await this.aiAdvisorService.getAdvice(dto.text);
-    return { advice };
+    try {
+      const advice = await this.aiAdvisorService.getAdvice(dto.text);
+      return { advice };
+    } catch (error: any) {
+      const errorMessage = error.message || 'Failed to get AI advice';
+
+      if (
+        error.code === 429 ||
+        error.status === 429 ||
+        errorMessage.toLowerCase().includes('quota') ||
+        errorMessage.toLowerCase().includes('resource_exhausted') ||
+        errorMessage.toLowerCase().includes('rate limit')
+      ) {
+        throw new BadRequestException(
+          'AI service quota exceeded. Please try again later or contact support.',
+        );
+      }
+
+      if (
+        errorMessage.toLowerCase().includes('api key') ||
+        errorMessage.toLowerCase().includes('authentication')
+      ) {
+        throw new BadRequestException(
+          'AI service configuration error. Please contact support.',
+        );
+      }
+
+      throw new BadRequestException(
+        'Failed to generate advice. Please try again.',
+      );
+    }
   }
 
   @Post('chat')
@@ -73,26 +102,56 @@ export class AiAdvisorController {
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
 
-    const { stream, sessionId: newSessionId } =
-      await this.aiAdvisorService.chat(user.id, dto.message, dto.sessionId);
+    try {
+      const { stream, sessionId: newSessionId } =
+        await this.aiAdvisorService.chat(user.id, dto.message, dto.sessionId);
 
-    res.write(`data: ${JSON.stringify({ sessionId: newSessionId })}\n\n`);
+      res.write(`data: ${JSON.stringify({ sessionId: newSessionId })}\n\n`);
 
-    let fullResponse = '';
+      let fullResponse = '';
 
-    for await (const chunk of stream as AsyncGenerator<
-      { text: string },
-      void,
-      unknown
-    >) {
-      const text = chunk.text || '';
-      fullResponse += text;
-      res.write(`data: ${JSON.stringify({ text })}\n\n`);
+      for await (const chunk of stream as AsyncGenerator<
+        { text: string },
+        void,
+        unknown
+      >) {
+        const text = chunk.text || '';
+        fullResponse += text;
+        res.write(`data: ${JSON.stringify({ text })}\n\n`);
+      }
+
+      await this.aiAdvisorService.saveAiResponse(newSessionId, fullResponse);
+
+      res.write('data: [DONE]\n\n');
+      res.end();
+    } catch (error: any) {
+      const errorMessage = error.message || 'Failed to generate chat response';
+
+      let userFriendlyMessage = 'Failed to generate response. Please try again.';
+
+      // Check for quota/rate limit errors
+      if (
+        error.code === 429 ||
+        error.status === 429 ||
+        errorMessage.toLowerCase().includes('quota') ||
+        errorMessage.toLowerCase().includes('resource_exhausted') ||
+        errorMessage.toLowerCase().includes('rate limit')
+      ) {
+        userFriendlyMessage =
+          'AI service quota exceeded. Please try again later or contact support.';
+      }
+      // Check for other AI service errors
+      else if (
+        errorMessage.toLowerCase().includes('api key') ||
+        errorMessage.toLowerCase().includes('authentication')
+      ) {
+        userFriendlyMessage = 'AI service configuration error. Please contact support.';
+      }
+
+      // Send error through SSE
+      res.write(`data: ${JSON.stringify({ error: userFriendlyMessage })}\n\n`);
+      res.write('data: [DONE]\n\n');
+      res.end();
     }
-
-    await this.aiAdvisorService.saveAiResponse(newSessionId, fullResponse);
-
-    res.write('data: [DONE]\n\n');
-    res.end();
   }
 }

@@ -25,8 +25,6 @@ export class AiAdvisorService {
     private readonly em: EntityManager,
     @InjectRepository(ChatSession)
     private readonly chatSessionRepository: EntityRepository<ChatSession>,
-    @InjectRepository(ChatMessage)
-    private readonly chatMessageRepository: EntityRepository<ChatMessage>,
   ) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY');
     this.ai = new GoogleGenAI({ apiKey });
@@ -83,25 +81,30 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     imageBuffer: Buffer,
     mimeType: string,
     currency: string = 'USD',
-    categories: string[] = [],
+    categories: Array<{ id: string; name: string }> = [],
   ): Promise<any> {
     const categoriesList = categories.length
-      ? `Available categories: ${categories.join(', ')}. Try to match the items to one of these categories.`
+      ? `Available categories (return the ID): ${categories.map((c) => `${c.id}: ${c.name}`).join(', ')}. Try to match the items to one of these category IDs.`
       : '';
 
     const prompt = `
       Analyze this image. If it is a receipt, extract the following fields and return them as a JSON object:
-      - merchantName (string, default "Unknown")
-      - date (ISO string, default today's date)
-      - amount (number, default 0)
+      - type (string, "expense" or "income", default "expense" for receipts)
+      - title (string, merchant/vendor name or main item, default "Unknown")
+      - amount (number, total amount, default 0)
       - currency (string, default "${currency}")
-      - items (array of objects with name and price)
-      - category (string, default "Uncategorized")
-      
+      - categoryId (string, the ID of the matching category from the list below, NOT the name)
+      - date (ISO string YYYY-MM-DD format, default today's date)
+      - description (string, optional description or notes)
+      - merchantName (string, merchant/vendor name)
+      - items (array of objects with name and price, optional)
+
       ${categoriesList}
-      
+
+      IMPORTANT: Return the category ID (like "123e4567-e89b-12d3-a456-426614174000"), NOT the category name.
+
       If it is NOT a receipt, return { "error": "Input is not a valid receipt" }.
-      Ensure the response is valid JSON.
+      Ensure the response is valid JSON with all required fields.
     `;
 
     const response = await this.ai.models.generateContent({
@@ -129,24 +132,33 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     audioBuffer: Buffer,
     mimeType: string,
     currency: string = 'USD',
-    categories: string[] = [],
+    categories: Array<{ id: string; name: string }> = [],
   ): Promise<any> {
     const categoriesList = categories.length
-      ? `Available categories: ${categories.join(', ')}. Try to match the transaction to one of these categories.`
+      ? `Available categories (return the ID): ${categories.map((c) => `${c.id}: ${c.name}`).join(', ')}. Try to match the transaction to one of these category IDs.`
       : '';
 
     const prompt = `
       Listen to this audio. If it is a financial command or transaction description, extract the following fields and return them as a JSON object:
-      - merchantName (string, default "Unknown")
-      - amount (number, default 0)
+      - type (string, "expense" or "income", determine from context)
+      - title (string, merchant name or brief description of transaction)
+      - amount (number, the monetary value, default 0)
       - currency (string, default "${currency}")
-      - date (ISO string, default today's date)
-      - category (string, default "Uncategorized")
-      
+      - categoryId (string, the ID of the matching category from the list below, NOT the name)
+      - date (ISO string YYYY-MM-DD format, default today's date unless specified)
+      - description (string, optional additional details or notes)
+      - merchantName (string, vendor/merchant name if mentioned)
+
       ${categoriesList}
-      
+
+      IMPORTANT: Return the category ID (like "123e4567-e89b-12d3-a456-426614174000"), NOT the category name.
+
+      Examples:
+      - "I spent 50 dollars on groceries" -> type: "expense", title: "Groceries", amount: 50
+      - "I received 1000 salary" -> type: "income", title: "Salary", amount: 1000
+
       If it is NOT a financial command, return { "error": "Input is not a financial command" }.
-      Ensure the response is valid JSON.
+      Ensure the response is valid JSON with all required fields.
     `;
 
     const response = await this.ai.models.generateContent({
@@ -206,6 +218,27 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     const userMessage = new ChatMessage(session, ChatRole.USER, message);
     this.em.persist(userMessage);
     await this.em.flush();
+
+    if (message.toLowerCase().startsWith('dev:')) {
+      const mockResponse = `This is a simulated streaming response for development purposes. 
+      It helps us test the UI without consuming AI credits. 
+      Here is a list of points:
+      1. Point one
+      2. Point two
+      3. Point three
+      End of simulated response.`;
+      
+      const chunkGenerator = async function* () {
+        const words = mockResponse.split(' ');
+        for (const word of words) {
+           await new Promise((resolve) => setTimeout(resolve, 2000));
+           yield { text: word + ' ' };
+        }
+      };
+
+      return { stream: chunkGenerator(), sessionId: session.id };
+    }
+
 
     const report = await this.reportsService.getReport(userId);
     const currency = currentUser.defaultCurrency;

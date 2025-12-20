@@ -64,26 +64,70 @@ export class VoiceController {
     }
 
     const categories = await this.em.find(Category, { user: { id: user.id } });
-    const categoryNames = categories.map((c) => c.name);
+    const categoryObjects = categories.map((c) => ({ id: c.id, name: c.name }));
 
     try {
       const parsedData = await this.aiAdvisorService.processAudio(
         file.buffer,
         file.mimetype,
         user.defaultCurrency,
-        categoryNames,
+        categoryObjects,
       );
 
       if (parsedData.error) {
         throw new BadRequestException(parsedData.error);
       }
 
+      if (parsedData.categoryId) {
+        const categoryExists = categories.some(
+          (cat) => cat.id === parsedData.categoryId,
+        );
+        if (!categoryExists) {
+          const defaultCategory = categories.find((cat) => cat.isDefault);
+          if (defaultCategory) {
+            parsedData.categoryId = defaultCategory.id;
+          }
+        }
+      } else {
+        const defaultCategory = categories.find((cat) => cat.isDefault);
+        if (defaultCategory) {
+          parsedData.categoryId = defaultCategory.id;
+        }
+      }
+
       await this.subscriptionsService.incrementUsage(user.id, 'voice');
 
       return parsedData;
-    } catch (error) {
+    } catch (error: any) {
+      // Handle specific AI errors
+      const errorMessage = error.message || 'Failed to process voice command';
+
+      // Check for quota/rate limit errors
+      if (
+        error.code === 429 ||
+        error.status === 429 ||
+        errorMessage.toLowerCase().includes('quota') ||
+        errorMessage.toLowerCase().includes('resource_exhausted') ||
+        errorMessage.toLowerCase().includes('rate limit')
+      ) {
+        throw new BadRequestException(
+          'AI service quota exceeded. Please try again later or contact support.',
+        );
+      }
+
+      // Check for other AI service errors
+      if (
+        errorMessage.toLowerCase().includes('api key') ||
+        errorMessage.toLowerCase().includes('authentication')
+      ) {
+        throw new BadRequestException(
+          'AI service configuration error. Please contact support.',
+        );
+      }
+
+      // Generic error
       throw new BadRequestException(
-        'Failed to process voice command: ' + (error as Error).message,
+        'Failed to process voice command. Please speak clearly and try again.',
       );
     }
   }

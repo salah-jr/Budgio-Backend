@@ -6,13 +6,25 @@ import helmet from 'helmet';
 import session from 'express-session';
 import compression from 'compression';
 import { Logger } from 'nestjs-pino';
+import { Request, Response } from 'express';
+
+function shouldCompress(req: Request, res: Response) {
+  if (req.url.includes('/api/ai-advisor/chat')) {
+    return false;
+  }
+  return compression.filter(req, res);
+}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
   app.useLogger(app.get(Logger));
 
-  app.use(compression());
+  app.use(
+    compression({
+      filter: shouldCompress,
+    }),
+  );
 
   const TEN_MINUTES = 10 * 60 * 1000;
 
