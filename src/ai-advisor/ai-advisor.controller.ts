@@ -129,7 +129,6 @@ export class AiAdvisorController {
 
       let userFriendlyMessage = 'Failed to generate response. Please try again.';
 
-      // Check for quota/rate limit errors
       if (
         error.code === 429 ||
         error.status === 429 ||
@@ -140,7 +139,7 @@ export class AiAdvisorController {
         userFriendlyMessage =
           'AI service quota exceeded. Please try again later or contact support.';
       }
-      // Check for other AI service errors
+
       else if (
         errorMessage.toLowerCase().includes('api key') ||
         errorMessage.toLowerCase().includes('authentication')
@@ -148,10 +147,10 @@ export class AiAdvisorController {
         userFriendlyMessage = 'AI service configuration error. Please contact support.';
       }
 
-      // Send error through SSE
       res.write(`data: ${JSON.stringify({ error: userFriendlyMessage })}\n\n`);
       res.write('data: [DONE]\n\n');
       res.end();
+      return;
     }
   }
 }
