@@ -80,9 +80,13 @@ export class TransactionsService {
 
     await this.em.persistAndFlush(transaction);
 
-    console.log(type === TransactionType.EXPENSE && category_id);
     if (type === TransactionType.EXPENSE && category_id) {
-      await this.updateBudgetSpending(userId, category_id, amount, new Date(date));
+      await this.updateBudgetSpending(
+        userId,
+        category_id,
+        amount,
+        new Date(date),
+      );
     }
 
     return transaction;
@@ -132,12 +136,15 @@ export class TransactionsService {
   }
 
   async findOne(id: string, userId: string): Promise<Transaction> {
-    const transaction = await this.transactionRepository.findOne({
-      id,
-      user: { id: userId },
-    }, {
-      populate: ['category'],
-    });
+    const transaction = await this.transactionRepository.findOne(
+      {
+        id,
+        user: { id: userId },
+      },
+      {
+        populate: ['category'],
+      },
+    );
     if (!transaction) {
       throw new NotFoundException('Transaction not found');
     }

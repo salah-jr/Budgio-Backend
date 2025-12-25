@@ -137,14 +137,13 @@ export class UsersService {
           user.profileImageFileId,
           3600,
         );
-      } catch (error) {
+      } catch {
         this.logger.warn(`Failed to get profile image URL for user ${userId}`);
       }
     }
 
-    const subscription = await this.subscriptionsService.getCurrentSubscription(
-      userId,
-    );
+    const subscription =
+      await this.subscriptionsService.getCurrentSubscription(userId);
 
     return {
       ...user,

@@ -6,7 +6,7 @@ import {
   Delete,
   Body,
   Param,
-  Request,
+  Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -21,6 +21,8 @@ import { NotificationPreferenceService } from './notification-preference.service
 import { RegisterTokenDto } from './dto/register-token.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { SendTestNotificationDto } from './dto/send-test-notification.dto';
+import { GetUser } from '../auth/get-user.decorator';
+import { User } from '../entities/user.entity';
 
 @Controller('notifications')
 @ApiTags('Notifications')
@@ -34,8 +36,7 @@ export class NotificationsController {
   @Post('register-token')
   @ApiOperation({ summary: 'Register device token for push notifications' })
   @ApiResponse({ status: 201, description: 'Token registered successfully' })
-  async registerToken(@Body() dto: RegisterTokenDto, @Request() req: any) {
-    const user = req.user;
+  async registerToken(@Body() dto: RegisterTokenDto, @GetUser() user: User) {
     const deviceToken = await this.notificationsService.registerDeviceToken(
       user,
       dto.token,
@@ -59,17 +60,15 @@ export class NotificationsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remove device token' })
   @ApiResponse({ status: 204, description: 'Token removed successfully' })
-  async removeToken(@Param('token') token: string, @Request() req: any) {
-    const userId = req.user.sub;
-    await this.notificationsService.removeDeviceToken(userId, token);
+  async removeToken(@Param('token') token: string, @GetUser() user: User) {
+    await this.notificationsService.removeDeviceToken(user.id, token);
   }
 
   @Get('preferences')
   @ApiOperation({ summary: 'Get notification preferences' })
   @ApiResponse({ status: 200, description: 'Returns notification preferences' })
-  async getPreferences(@Request() req: any) {
-    const userId = req.user.sub;
-    const preferences = await this.preferenceService.getPreferences(userId);
+  async getPreferences(@GetUser() user: User) {
+    const preferences = await this.preferenceService.getPreferences(user.id);
 
     return {
       transactionAlerts: preferences.transactionAlerts,
@@ -85,24 +84,66 @@ export class NotificationsController {
   @ApiResponse({ status: 200, description: 'Preferences updated successfully' })
   async updatePreferences(
     @Body() dto: UpdatePreferencesDto,
-    @Request() req: any,
+    @GetUser() user: User,
   ) {
-    const userId = req.user.sub;
     const preferences = await this.preferenceService.updatePreferences(
-      userId,
+      user.id,
       dto,
     );
 
     return {
-      message: 'Preferences updated successfully',
-      preferences: {
-        transactionAlerts: preferences.transactionAlerts,
-        budgetAlerts: preferences.budgetAlerts,
-        weeklyReports: preferences.weeklyReports,
-        dailyReminders: preferences.dailyReminders,
-        marketingNotifications: preferences.marketingNotifications,
-      },
+      transactionAlerts: preferences.transactionAlerts,
+      budgetAlerts: preferences.budgetAlerts,
+      weeklyReports: preferences.weeklyReports,
+      dailyReminders: preferences.dailyReminders,
+      marketingNotifications: preferences.marketingNotifications,
     };
+  }
+
+  @Get('history')
+  @ApiOperation({ summary: 'List notification history for current user' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns notification history list',
+  })
+  async listHistory(
+    @GetUser() user: User,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+    @Query('unreadOnly') unreadOnly?: string,
+  ) {
+    return this.notificationsService.getNotificationHistory(user.id, {
+      limit: limit ? Number(limit) : undefined,
+      offset: offset ? Number(offset) : undefined,
+      unreadOnly: unreadOnly === 'true',
+    });
+  }
+
+  @Get('unread-count')
+  @ApiOperation({ summary: 'Get unread notification count for current user' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns unread notification count',
+  })
+  async unreadCount(@GetUser() user: User) {
+    const count = await this.notificationsService.getUnreadCount(user.id);
+    return { count };
+  }
+
+  @Put('history/:id/read')
+  @ApiOperation({ summary: 'Mark a notification as read' })
+  @ApiResponse({ status: 200, description: 'Notification marked as read' })
+  async markRead(@GetUser() user: User, @Param('id') id: string) {
+    return this.notificationsService.markNotificationRead(user.id, id);
+  }
+
+  @Put('history/read-all')
+  @ApiOperation({ summary: 'Mark all notifications as read' })
+  @ApiResponse({ status: 200, description: 'All notifications marked as read' })
+  async markAllRead(@GetUser() user: User) {
+    const updatedCount =
+      await this.notificationsService.markAllNotificationsRead(user.id);
+    return { updatedCount };
   }
 
   @Post('test')
@@ -110,11 +151,10 @@ export class NotificationsController {
   @ApiResponse({ status: 200, description: 'Test notification sent' })
   async sendTestNotification(
     @Body() dto: SendTestNotificationDto,
-    @Request() req: any,
+    @GetUser() user: User,
   ) {
-    const userId = req.user.sub;
     await this.notificationsService.sendNotification(
-      userId,
+      user.id,
       dto.title,
       dto.body,
       'marketing' as any,

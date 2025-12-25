@@ -40,7 +40,7 @@ export class SubscriptionsScheduler {
 
     for (const sub of expiringSoon) {
       this.logger.log(
-        `Reminder: Subscription for user ${sub.user.email} (Plan: ${sub.plan.name}) expires on ${sub.endDate}. Auto-renew: ${sub.autoRenew}`,
+        `Reminder: Subscription for user ${sub.user.email} (Plan: ${sub.plan.name}) expires on ${sub.endDate.toISOString()}. Auto-renew: ${sub.autoRenew}`,
       );
       // TODO: Send notification (email, push)
     }

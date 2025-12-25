@@ -30,6 +30,7 @@ import { MailModule } from './mail/mail.module';
 import { SessionModule } from './auth/session.module';
 import { StorageModule } from './storage/storage.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { BullModule } from '@nestjs/bullmq';
 
 import Joi from 'joi';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
@@ -121,6 +122,16 @@ const logger = new Logger('MikroORM');
             ? { target: 'pino-pretty' }
             : undefined,
       },
+    }),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        connection: {
+          host: config.get('REDIS_HOST'),
+          port: config.get('REDIS_PORT'),
+        },
+      }),
     }),
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],

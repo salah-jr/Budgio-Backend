@@ -1,4 +1,14 @@
-import { Controller, Post, Body, Res, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Res,
+  BadRequestException,
+  Get,
+  Param,
+  Delete,
+  Patch,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -127,7 +137,8 @@ export class AiAdvisorController {
     } catch (error: any) {
       const errorMessage = error.message || 'Failed to generate chat response';
 
-      let userFriendlyMessage = 'Failed to generate response. Please try again.';
+      let userFriendlyMessage =
+        'Failed to generate response. Please try again.';
 
       if (
         error.code === 429 ||
@@ -138,13 +149,12 @@ export class AiAdvisorController {
       ) {
         userFriendlyMessage =
           'AI service quota exceeded. Please try again later or contact support.';
-      }
-
-      else if (
+      } else if (
         errorMessage.toLowerCase().includes('api key') ||
         errorMessage.toLowerCase().includes('authentication')
       ) {
-        userFriendlyMessage = 'AI service configuration error. Please contact support.';
+        userFriendlyMessage =
+          'AI service configuration error. Please contact support.';
       }
 
       res.write(`data: ${JSON.stringify({ error: userFriendlyMessage })}\n\n`);
@@ -152,5 +162,87 @@ export class AiAdvisorController {
       res.end();
       return;
     }
+  }
+
+  @Get('sessions')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get all chat sessions for the current user' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of chat sessions',
+  })
+  async getChatSessions(@GetUser() user: User) {
+    return this.aiAdvisorService.getChatSessions(user.id);
+  }
+
+  @Get('sessions/:sessionId')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get a specific chat session with all messages' })
+  @ApiResponse({
+    status: 200,
+    description: 'Chat session with messages',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Chat session not found',
+  })
+  async getChatSession(
+    @GetUser() user: User,
+    @Param('sessionId') sessionId: string,
+  ) {
+    return this.aiAdvisorService.getChatSession(sessionId, user.id);
+  }
+
+  @Patch('sessions/:sessionId/title')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update chat session title' })
+  @ApiResponse({
+    status: 200,
+    description: 'Session title updated',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Chat session not found',
+  })
+  async updateSessionTitle(
+    @GetUser() user: User,
+    @Param('sessionId') sessionId: string,
+    @Body() body: { title: string },
+  ) {
+    return this.aiAdvisorService.updateChatSessionTitle(
+      sessionId,
+      user.id,
+      body.title,
+    );
+  }
+
+  @Delete('sessions/:sessionId')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a chat session' })
+  @ApiResponse({
+    status: 200,
+    description: 'Session deleted successfully',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Chat session not found',
+  })
+  async deleteSession(
+    @GetUser() user: User,
+    @Param('sessionId') sessionId: string,
+  ) {
+    return this.aiAdvisorService.deleteChatSession(sessionId, user.id);
+  }
+
+  @Post('sessions/:sessionId/generate-title')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Generate an AI title for the chat session' })
+  @ApiResponse({
+    status: 200,
+    description: 'Title generated successfully',
+  })
+  async generateTitle(@Param('sessionId') sessionId: string) {
+    const title = await this.aiAdvisorService.generateSessionTitle(sessionId);
+    return { title };
   }
 }

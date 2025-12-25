@@ -8,5 +8,11 @@ export const PREDEFINED_CATEGORIES = [
   { name: 'Groceries', icon: '🛒', color: '#FCBAD3', displayOrder: 6 },
   { name: 'Fitness', icon: '💪', color: '#A8D8EA', displayOrder: 7 },
   { name: 'Travel', icon: '✈️', color: '#FFAAA6', displayOrder: 8 },
-  { name: 'Other', icon: '📁', color: '#27cb84', displayOrder: 9, isDefault: true },
+  {
+    name: 'Other',
+    icon: '📁',
+    color: '#27cb84',
+    displayOrder: 9,
+    isDefault: true,
+  },
 ];

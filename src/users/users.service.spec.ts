@@ -3,6 +3,9 @@ import { UsersService } from './users.service';
 import { getRepositoryToken } from '@mikro-orm/nestjs';
 import { User } from '../entities/user.entity';
 import { EntityManager } from '@mikro-orm/core';
+import { FileService } from '../storage/file.service';
+import { CategoriesService } from '../categories/categories.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 
 jest.mock('uuid', () => ({ v4: () => 'mock-uuid' }));
 
@@ -13,6 +16,20 @@ const mockUserRepository = {
 
 const mockEntityManager = {
   persistAndFlush: jest.fn(),
+};
+
+const mockFileService = {
+  deleteUserFile: jest.fn(),
+  uploadUserFile: jest.fn(),
+  getFileUrl: jest.fn(),
+};
+
+const mockCategoriesService = {
+  seedPredefinedCategories: jest.fn(),
+};
+
+const mockSubscriptionsService = {
+  getCurrentSubscription: jest.fn(),
 };
 
 describe('UsersService', () => {
@@ -29,6 +46,18 @@ describe('UsersService', () => {
         {
           provide: EntityManager,
           useValue: mockEntityManager,
+        },
+        {
+          provide: FileService,
+          useValue: mockFileService,
+        },
+        {
+          provide: CategoriesService,
+          useValue: mockCategoriesService,
+        },
+        {
+          provide: SubscriptionsService,
+          useValue: mockSubscriptionsService,
         },
       ],
     }).compile();

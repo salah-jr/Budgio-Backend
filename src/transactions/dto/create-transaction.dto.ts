@@ -9,18 +9,10 @@ import {
   IsObject,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-
-enum TransactionType {
-  EXPENSE = 'expense',
-  INCOME = 'income',
-}
-
-enum TransactionSource {
-  MANUAL = 'manual',
-  VOICE = 'voice',
-  RECEIPT = 'receipt',
-  SMS = 'sms',
-}
+import {
+  TransactionSource,
+  TransactionType,
+} from '../../entities/transaction.entity';
 
 export class CreateTransactionDto {
   @ApiPropertyOptional({
@@ -57,7 +49,8 @@ export class CreateTransactionDto {
   amount: number;
 
   @ApiPropertyOptional({
-    description: 'Currency code (defaults to user default currency if not provided)',
+    description:
+      'Currency code (defaults to user default currency if not provided)',
     example: 'EGP',
   })
   @IsString()

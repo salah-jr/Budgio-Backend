@@ -6,7 +6,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { GetUser } from '../auth/get-user.decorator';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
-import { User } from '../entities/user.entity';
+import { AuthProvider, User } from '../entities/user.entity';
 import {
   Transaction,
   TransactionSource,
@@ -23,7 +23,13 @@ const mockTransactionsService = {
   remove: jest.fn(),
 };
 
-const mockUser = new User('test@test.com', 'password');
+const mockUser = new User(
+  'test@test.com',
+  'Test User',
+  AuthProvider.EMAIL,
+  undefined,
+  'password',
+);
 mockUser.id = 'user-id';
 
 describe('TransactionsController', () => {
@@ -55,7 +61,7 @@ describe('TransactionsController', () => {
       const createTransactionDto: CreateTransactionDto = {
         amount: 100,
         currency: 'USD',
-        date: new Date(),
+        date: new Date().toISOString(),
         source: TransactionSource.MANUAL,
         title: 'Test Transaction',
         type: TransactionType.EXPENSE,
@@ -98,7 +104,17 @@ describe('TransactionsController', () => {
 
       const result = await controller.findAll(mockUser);
 
-      expect(mockTransactionsService.findAll).toHaveBeenCalledWith(mockUser.id);
+      expect(mockTransactionsService.findAll).toHaveBeenCalledWith(
+        mockUser.id,
+        {
+          limit: undefined,
+          startDate: undefined,
+          endDate: undefined,
+          type: undefined,
+          search: undefined,
+          categoryId: undefined,
+        },
+      );
       expect(result).toEqual(transactions);
     });
   });

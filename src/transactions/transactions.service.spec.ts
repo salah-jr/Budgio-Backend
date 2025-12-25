@@ -7,15 +7,15 @@ import {
   TransactionSource,
   TransactionType,
 } from '../entities/transaction.entity';
-import { User } from '../entities/user.entity';
+import { AuthProvider, User } from '../entities/user.entity';
 import { NotFoundException } from '@nestjs/common';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
+import { BudgetsService } from '../budgets/budgets.service';
 
 jest.mock('uuid', () => ({ v4: () => 'mock-uuid' }));
 
 const mockTransactionRepository = {
-  create: jest.fn(),
   assign: jest.fn(),
   find: jest.fn(),
   findOne: jest.fn(),
@@ -26,6 +26,10 @@ const mockEntityManager = {
   persistAndFlush: jest.fn(),
   flush: jest.fn(),
   removeAndFlush: jest.fn(),
+};
+
+const mockBudgetsService = {
+  checkBudgetAlert: jest.fn(),
 };
 
 describe('TransactionsService', () => {
@@ -43,6 +47,10 @@ describe('TransactionsService', () => {
           provide: EntityManager,
           useValue: mockEntityManager,
         },
+        {
+          provide: BudgetsService,
+          useValue: mockBudgetsService,
+        },
       ],
     }).compile();
 
@@ -58,25 +66,22 @@ describe('TransactionsService', () => {
       const createTransactionDto: CreateTransactionDto = {
         amount: 100,
         currency: 'USD',
-        date: new Date(),
+        date: new Date().toISOString(),
         source: TransactionSource.MANUAL,
         title: 'Test Transaction',
         type: TransactionType.EXPENSE,
       };
       const userId = 'user-id';
-      const user = new User('test@test.com', 'password');
-      const transaction = new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'title',
-        100,
-        'USD',
-        new Date(),
-        TransactionSource.MANUAL,
+      const user = new User(
+        'test@test.com',
+        'Test User',
+        AuthProvider.EMAIL,
+        undefined,
+        'password',
       );
+      user.id = userId;
 
       mockEntityManager.findOne.mockResolvedValue(user);
-      mockTransactionRepository.create.mockReturnValue(transaction);
       mockEntityManager.persistAndFlush.mockResolvedValue(undefined);
 
       const result = await service.create(createTransactionDto, userId);
@@ -84,23 +89,20 @@ describe('TransactionsService', () => {
       expect(mockEntityManager.findOne).toHaveBeenCalledWith(User, {
         id: userId,
       });
-
-      expect(mockTransactionRepository.create).toHaveBeenCalledWith({
-        ...createTransactionDto,
-        user,
-      });
-
-      expect(mockEntityManager.persistAndFlush).toHaveBeenCalledWith(
-        transaction,
-      );
-      expect(result).toEqual(transaction);
+      expect(mockEntityManager.persistAndFlush).toHaveBeenCalledWith(result);
+      expect(result.user).toBe(user);
+      expect(result.type).toBe(TransactionType.EXPENSE);
+      expect(result.title).toBe('Test Transaction');
+      expect(result.amount).toBe(100);
+      expect(result.currency).toBe('USD');
+      expect(result.source).toBe(TransactionSource.MANUAL);
     });
 
     it('should throw NotFoundException if user not found', async () => {
       const createTransactionDto: CreateTransactionDto = {
         amount: 100,
         currency: 'USD',
-        date: new Date(),
+        date: new Date().toISOString(),
         source: TransactionSource.MANUAL,
         title: 'Test Transaction',
         type: TransactionType.EXPENSE,
@@ -120,7 +122,13 @@ describe('TransactionsService', () => {
       const userId = 'user-id';
       const transactions = [
         new Transaction(
-          new User('test@test.com', 'password'),
+          new User(
+            'test@test.com',
+            'Test User',
+            AuthProvider.EMAIL,
+            undefined,
+            'password',
+          ),
           TransactionType.EXPENSE,
           'title',
           100,
@@ -133,9 +141,14 @@ describe('TransactionsService', () => {
 
       const result = await service.findAll(userId);
 
-      expect(mockTransactionRepository.find).toHaveBeenCalledWith({
-        user: { id: userId },
-      });
+      expect(mockTransactionRepository.find).toHaveBeenCalledWith(
+        { user: { id: userId } },
+        {
+          orderBy: { date: 'DESC' },
+          limit: undefined,
+          populate: ['category'],
+        },
+      );
       expect(result).toEqual(transactions);
     });
   });
@@ -145,7 +158,7 @@ describe('TransactionsService', () => {
       const id = 'transaction-id';
       const userId = 'user-id';
       const transaction = new Transaction(
-        new User('test@test.com', 'password'),
+        new User('test@test.com', 'Test User', AuthProvider.EMAIL),
         TransactionType.EXPENSE,
         'title',
         100,
@@ -157,10 +170,13 @@ describe('TransactionsService', () => {
 
       const result = await service.findOne(id, userId);
 
-      expect(mockTransactionRepository.findOne).toHaveBeenCalledWith({
-        id,
-        user: { id: userId },
-      });
+      expect(mockTransactionRepository.findOne).toHaveBeenCalledWith(
+        {
+          id,
+          user: { id: userId },
+        },
+        { populate: ['category'] },
+      );
       expect(result).toEqual(transaction);
     });
 
@@ -183,7 +199,7 @@ describe('TransactionsService', () => {
         title: 'Updated Title',
       };
       const transaction = new Transaction(
-        new User('test@test.com', 'password'),
+        new User('test@test.com', 'Test User', AuthProvider.EMAIL),
         TransactionType.EXPENSE,
         'title',
         100,
@@ -192,16 +208,18 @@ describe('TransactionsService', () => {
         TransactionSource.MANUAL,
       );
 
-      jest.spyOn(service, 'findOne').mockResolvedValue(transaction);
+      const findOneSpy = jest
+        .spyOn(service, 'findOne')
+        .mockResolvedValue(transaction);
       mockEntityManager.flush.mockResolvedValue(undefined);
 
       const result = await service.update(id, updateTransactionDto, userId);
 
-      expect(service.findOne).toHaveBeenCalledWith(id, userId);
+      expect(findOneSpy).toHaveBeenCalledWith(id, userId);
 
       expect(mockTransactionRepository.assign).toHaveBeenCalledWith(
         transaction,
-        updateTransactionDto,
+        { title: 'Updated Title' },
       );
 
       expect(mockEntityManager.flush).toHaveBeenCalled();
@@ -214,7 +232,7 @@ describe('TransactionsService', () => {
       const id = 'transaction-id';
       const userId = 'user-id';
       const transaction = new Transaction(
-        new User('test@test.com', 'password'),
+        new User('test@test.com', 'Test User', AuthProvider.EMAIL),
         TransactionType.EXPENSE,
         'title',
         100,
@@ -223,12 +241,14 @@ describe('TransactionsService', () => {
         TransactionSource.MANUAL,
       );
 
-      jest.spyOn(service, 'findOne').mockResolvedValue(transaction);
+      const findOneSpy = jest
+        .spyOn(service, 'findOne')
+        .mockResolvedValue(transaction);
       mockEntityManager.removeAndFlush.mockResolvedValue(undefined);
 
       await service.remove(id, userId);
 
-      expect(service.findOne).toHaveBeenCalledWith(id, userId);
+      expect(findOneSpy).toHaveBeenCalledWith(id, userId);
 
       expect(mockEntityManager.removeAndFlush).toHaveBeenCalledWith(
         transaction,

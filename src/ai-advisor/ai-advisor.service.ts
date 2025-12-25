@@ -227,18 +227,17 @@ Risk Disclaimer: Always remind users that this is general advice and they should
       2. Point two
       3. Point three
       End of simulated response.`;
-      
+
       const chunkGenerator = async function* () {
         const words = mockResponse.split(' ');
         for (const word of words) {
-           await new Promise((resolve) => setTimeout(resolve, 2000));
-           yield { text: word + ' ' };
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          yield { text: word + ' ' };
         }
       };
 
       return { stream: chunkGenerator(), sessionId: session.id };
     }
-
 
     const report = await this.reportsService.getReport(userId);
     const currency = currentUser.defaultCurrency;
@@ -311,6 +310,131 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     if (session) {
       const message = new ChatMessage(session, ChatRole.MODEL, content);
       await this.em.persistAndFlush(message);
+    }
+  }
+
+  async getChatSessions(userId: string) {
+    const sessions = await this.chatSessionRepository.find(
+      { user: { id: userId } },
+      {
+        populate: ['messages'],
+        orderBy: { updatedAt: 'DESC' },
+      },
+    );
+
+    return sessions.map((session) => ({
+      id: session.id,
+      title: session.title,
+      createdAt: session.createdAt,
+      updatedAt: session.updatedAt,
+      messageCount: session.messages.length,
+      lastMessage:
+        session.messages.length > 0
+          ? session.messages[session.messages.length - 1].content.substring(
+              0,
+              100,
+            )
+          : null,
+    }));
+  }
+
+  async getChatSession(sessionId: string, userId: string) {
+    const session = await this.chatSessionRepository.findOne(
+      {
+        id: sessionId,
+        user: { id: userId },
+      },
+      { populate: ['messages'] },
+    );
+
+    if (!session) {
+      throw new NotFoundException('Chat session not found');
+    }
+
+    return {
+      id: session.id,
+      title: session.title,
+      createdAt: session.createdAt,
+      updatedAt: session.updatedAt,
+      messages: session.messages.getItems().map((msg) => ({
+        id: msg.id,
+        role: msg.role,
+        content: msg.content,
+        createdAt: msg.createdAt,
+      })),
+    };
+  }
+
+  async updateChatSessionTitle(
+    sessionId: string,
+    userId: string,
+    title: string,
+  ) {
+    const session = await this.chatSessionRepository.findOne({
+      id: sessionId,
+      user: { id: userId },
+    });
+
+    if (!session) {
+      throw new NotFoundException('Chat session not found');
+    }
+
+    session.title = title;
+    await this.em.persistAndFlush(session);
+
+    return { id: session.id, title: session.title };
+  }
+
+  async deleteChatSession(sessionId: string, userId: string) {
+    const session = await this.chatSessionRepository.findOne({
+      id: sessionId,
+      user: { id: userId },
+    });
+
+    if (!session) {
+      throw new NotFoundException('Chat session not found');
+    }
+
+    await this.em.removeAndFlush(session);
+
+    return { success: true };
+  }
+
+  async generateSessionTitle(sessionId: string): Promise<string> {
+    const session = await this.chatSessionRepository.findOne(sessionId, {
+      populate: ['messages'],
+    });
+
+    if (!session || session.messages.length === 0) {
+      return 'New Chat';
+    }
+
+    const firstUserMessage = session.messages
+      .getItems()
+      .find((msg) => msg.role === ChatRole.USER);
+
+    if (!firstUserMessage) {
+      return 'New Chat';
+    }
+
+    try {
+      const response = await this.ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: `Generate a short, concise title (3-6 words max) for a chat conversation that starts with this message: "${firstUserMessage.content}". Return ONLY the title, nothing else.`,
+        config: {
+          temperature: 0.7,
+          topP: 0.9,
+          topK: 40,
+        },
+      });
+
+      const title = response.text?.trim() || 'New Chat';
+      session.title = title.substring(0, 50);
+      await this.em.persistAndFlush(session);
+
+      return session.title;
+    } catch {
+      return 'New Chat';
     }
   }
 

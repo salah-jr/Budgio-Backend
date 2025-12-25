@@ -9,7 +9,6 @@ import { FileMetadata, FileCategory } from '../entities/file-metadata.entity';
 import { User } from '../entities/user.entity';
 import { MinioService } from './minio.service';
 import { v4 as uuidv4 } from 'uuid';
-import { fileTypeFromBuffer } from 'file-type';
 import sharp from 'sharp';
 
 @Injectable()
@@ -43,6 +42,7 @@ export class FileService {
     let processedBuffer = file.buffer;
     let processedMimeType = file.mimetype;
 
+    const { fileTypeFromBuffer } = await import('file-type');
     const fileType = await fileTypeFromBuffer(file.buffer);
     if (!fileType || !this.ALLOWED_MIME_TYPES.includes(fileType.mime)) {
       throw new BadRequestException(

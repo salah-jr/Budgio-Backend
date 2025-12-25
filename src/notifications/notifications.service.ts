@@ -1,5 +1,10 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Expo, ExpoPushMessage } from 'expo-server-sdk';
 import { EntityManager } from '@mikro-orm/core';
 import { DeviceToken } from '../entities/device-token.entity';
 import { User } from '../entities/user.entity';
@@ -18,6 +23,12 @@ export interface SendNotificationDto {
   data?: Record<string, any>;
   badge?: number;
   sound?: string;
+}
+
+export interface NotificationHistoryQuery {
+  limit?: number;
+  offset?: number;
+  unreadOnly?: boolean;
 }
 
 @Injectable()
@@ -89,6 +100,91 @@ export class NotificationsService {
     return devices
       .map((d) => d.token)
       .filter((token) => Expo.isExpoPushToken(token));
+  }
+
+  async getNotificationHistory(
+    userId: string,
+    query: NotificationHistoryQuery,
+  ) {
+    const limit =
+      query.limit && Number.isFinite(query.limit)
+        ? Math.min(Math.max(query.limit, 1), 100)
+        : 20;
+    const offset =
+      query.offset && Number.isFinite(query.offset)
+        ? Math.max(query.offset, 0)
+        : 0;
+
+    const where: Record<string, any> = { user: userId };
+    if (query.unreadOnly) {
+      where.read = false;
+    }
+
+    const [items, total] = await this.em.findAndCount(
+      NotificationHistory,
+      where,
+      {
+        orderBy: { createdAt: 'DESC' } as any,
+        limit,
+        offset,
+      },
+    );
+
+    return {
+      items: items.map((n) => ({
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        category: n.category,
+        status: n.status,
+        data: n.data,
+        badge: n.badge,
+        sound: n.sound,
+        read: n.read,
+        readAt: n.readAt,
+        createdAt: n.createdAt,
+      })),
+      total,
+      limit,
+      offset,
+    };
+  }
+
+  async getUnreadCount(userId: string): Promise<number> {
+    return this.em.count(NotificationHistory, { user: userId, read: false });
+  }
+
+  async markNotificationRead(userId: string, notificationId: string) {
+    const notification = await this.em.findOne(NotificationHistory, {
+      id: notificationId,
+      user: userId,
+    });
+
+    if (!notification) {
+      throw new NotFoundException('Notification not found');
+    }
+
+    if (!notification.read) {
+      notification.read = true;
+      notification.readAt = new Date();
+      await this.em.flush();
+    }
+
+    return {
+      id: notification.id,
+      read: notification.read,
+      readAt: notification.readAt,
+    };
+  }
+
+  async markAllNotificationsRead(userId: string): Promise<number> {
+    const updatedCount = await this.em.nativeUpdate(
+      NotificationHistory,
+      { user: userId, read: false },
+      { read: true, readAt: new Date() },
+    );
+
+    return typeof updatedCount === 'number' ? updatedCount : 0;
   }
 
   async sendNotification(
@@ -168,7 +264,7 @@ export class NotificationsService {
       history.badge = notification.badge;
       history.sound = notification.sound || 'default';
       history.status = NotificationStatus.SENT;
-      await this.em.persist(history);
+      this.em.persist(history);
     }
 
     if (messages.length > 0) {
@@ -182,26 +278,43 @@ export class NotificationsService {
     messages: ExpoPushMessage[],
   ): Promise<void> {
     const chunks = this.expo.chunkPushNotifications(messages);
-    const tickets: ExpoPushTicket[] = [];
 
     for (const chunk of chunks) {
       try {
         const ticketChunk = await this.expo.sendPushNotificationsAsync(chunk);
-        tickets.push(...ticketChunk);
         this.logger.log(`Sent ${chunk.length} notifications`);
+
+        for (let i = 0; i < ticketChunk.length; i++) {
+          const ticket = ticketChunk[i];
+          const message = chunk[i];
+
+          if (ticket?.status !== 'error') {
+            continue;
+          }
+
+          this.logger.error(`Push notification error: ${ticket.message}`);
+
+          if (ticket.details?.error === 'DeviceNotRegistered') {
+            const token =
+              typeof message?.to === 'string' ? message.to : undefined;
+            if (token) {
+              await this.deactivateToken(token);
+            }
+          }
+        }
       } catch (error) {
         this.logger.error('Error sending push notifications:', error);
       }
     }
+  }
 
-    for (const ticket of tickets) {
-      if (ticket.status === 'error') {
-        this.logger.error(`Push notification error: ${ticket.message}`);
-
-        if (ticket.details?.error === 'DeviceNotRegistered') {
-          this.logger.warn('Device not registered, token should be removed');
-        }
-      }
+  private async deactivateToken(token: string): Promise<void> {
+    const deviceToken = await this.em.findOne(DeviceToken, { token });
+    if (!deviceToken || !deviceToken.isActive) {
+      return;
     }
+    deviceToken.isActive = false;
+    await this.em.flush();
+    this.logger.log(`Deactivated unregistered device token ${token}`);
   }
 }

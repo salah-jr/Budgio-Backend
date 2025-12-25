@@ -52,7 +52,9 @@ export class AuthGuard implements CanActivate {
 
       const isActive = await this.sessionService.isSessionActive(token);
       if (!isActive) {
-        throw new UnauthorizedException('Session has been invalidated or expired');
+        throw new UnauthorizedException(
+          'Session has been invalidated or expired',
+        );
       }
 
       await this.sessionService.updateSessionActivity(token);
