@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, Logger } from '@nestjs/common';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -32,11 +32,16 @@ import { StorageModule } from './storage/storage.module';
 import { NotificationsModule } from './notifications/notifications.module';
 
 import Joi from 'joi';
-import config from '../mikro-orm.config';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+import { SqlHighlighter } from '@mikro-orm/sql-highlighter';
+import { TsMorphMetadataProvider } from '@mikro-orm/reflection';
+
+const logger = new Logger('MikroORM');
 
 @Module({
   imports: [
     ConfigModule.forRoot({
+      isGlobal: true,
       validationSchema: Joi.object({
         DB_NAME: Joi.string().required(),
         DB_USERNAME: Joi.string().required(),
@@ -69,7 +74,45 @@ import config from '../mikro-orm.config';
         MINIO_USE_SSL: Joi.string().valid('true', 'false').default('false'),
       }),
     }),
-    MikroOrmModule.forRoot(config),
+    MikroOrmModule.forRootAsync({
+      driver: PostgreSqlDriver,
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        entities: ['dist/**/*.entity.js'],
+        entitiesTs: ['src/**/*.entity.ts'],
+        dbName: configService.get<string>('DB_NAME'),
+        driver: PostgreSqlDriver,
+        ensureDatabase: false,
+        port: configService.get<number>('DB_PORT'),
+        highlighter: new SqlHighlighter(),
+        debug: true,
+        logger: logger.log.bind(logger),
+        host: configService.get<string>('DB_HOST'),
+        user: configService.get<string>('DB_USERNAME'),
+        password: configService.get<string>('DB_PASSWORD'),
+        metadataProvider: TsMorphMetadataProvider,
+        allowGlobalContext: true,
+        migrations: {
+          tableName: 'mikro_orm_migrations',
+          path: './migrations',
+          pattern: /^[\w-]+\d+\.ts$/,
+          transactional: true,
+          disableForeignKeys: true,
+          allOrNothing: true,
+          dropTables: true,
+          safe: true,
+          emit: 'ts',
+        },
+        seeder: {
+          path: './src/seeders',
+          pathTs: './src/seeders',
+          defaultSeeder: 'DatabaseSeeder',
+          glob: '!(*.d).{js,ts}',
+          emit: 'ts',
+        },
+      }),
+    }),
     ScheduleModule.forRoot(),
     LoggerModule.forRoot({
       pinoHttp: {
@@ -82,17 +125,27 @@ import config from '../mikro-orm.config';
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        throttlers: [
-          {
-            ttl: 60000,
-            limit: process.env.NODE_ENV === 'production' ? 10 : 10000,
-          },
-        ],
-        storage: new ThrottlerStorageRedisService(
-          `redis://${config.get('REDIS_HOST')}:${config.get('REDIS_PORT')}`,
-        ),
-      }),
+      useFactory: (config: ConfigService) => {
+        const base = {
+          throttlers: [
+            {
+              ttl: 60000,
+              limit: process.env.NODE_ENV === 'production' ? 10 : 10000,
+            },
+          ],
+        };
+
+        if (process.env.NODE_ENV !== 'production') {
+          return base;
+        }
+
+        return {
+          ...base,
+          storage: new ThrottlerStorageRedisService(
+            `redis://${config.get('REDIS_HOST')}:${config.get('REDIS_PORT')}`,
+          ),
+        };
+      },
     }),
     AuthModule,
     UsersModule,
