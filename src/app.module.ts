@@ -30,6 +30,7 @@ import { MailModule } from './mail/mail.module';
 import { SessionModule } from './auth/session.module';
 import { StorageModule } from './storage/storage.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { SyncModule } from './sync/sync.module';
 import { BullModule } from '@nestjs/bullmq';
 
 import Joi from 'joi';
@@ -179,6 +180,7 @@ const logger = new Logger('MikroORM');
     SessionModule,
     StorageModule,
     NotificationsModule,
+    SyncModule,
   ],
   controllers: [AppController],
   providers: [
