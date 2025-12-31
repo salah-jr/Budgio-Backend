@@ -12,6 +12,8 @@ import { MonthlyReport } from '../entities/monthly-report.entity';
 import { ChatSession } from '../entities/chat-session.entity';
 import { ChatMessage } from '../entities/chat-message.entity';
 import { User } from '../entities/user.entity';
+import { UsersModule } from '../users/users.module';
+import { SessionModule } from '../auth/session.module';
 
 @Module({
   imports: [
@@ -27,6 +29,8 @@ import { User } from '../entities/user.entity';
       ChatMessage,
       User,
     ]),
+    UsersModule,
+    SessionModule,
   ],
   controllers: [SyncController],
   providers: [SyncService],
