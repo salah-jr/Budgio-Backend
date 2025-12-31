@@ -120,6 +120,29 @@ services:
       timeout: 20s
       retries: 3
 
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: budgio-ngrok
+    restart: unless-stopped
+    volumes:
+      - ./ngrok.yml:/etc/ngrok.yml:ro
+    command:
+      - "start"
+      - "--all"
+      - "--config"
+      - "/etc/ngrok.yml"
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040"
+    depends_on:
+      budgio-backend:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - budgio-network
+
 volumes:
   postgres-data:
   redis-data:

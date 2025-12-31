@@ -8,9 +8,7 @@ import { NotificationPreferenceService } from './notification-preference.service
 export class NotificationScheduler {
   private readonly logger = new Logger(NotificationScheduler.name);
 
-  constructor(
-    private readonly notificationsQueue: NotificationsQueueService,
-  ) {}
+  constructor(private readonly notificationsQueue: NotificationsQueueService) {}
 
   @Cron(CronExpression.EVERY_DAY_AT_9AM)
   async sendDailyReminders() {

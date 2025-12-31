@@ -16,20 +16,18 @@ export class SyncController {
 
   @Get('pull')
   @ApiOperation({ summary: 'Pull server changes since lastPulledAt timestamp' })
-  async pull(
-    @Query() query: SyncPullDto,
-    @GetUser() user: User,
-  ) {
-    const lastPulledAt = query.lastPulledAt ? new Date(query.lastPulledAt) : null;
+  async pull(@Query() query: SyncPullDto, @GetUser() user: User) {
+    const lastPulledAt = query.lastPulledAt
+      ? new Date(query.lastPulledAt)
+      : null;
     return this.syncService.pullChanges(user, lastPulledAt);
   }
 
   @Post('push')
-  @ApiOperation({ summary: 'Push local changes to server with conflict resolution' })
-  async push(
-    @Body() body: SyncPushDto,
-    @GetUser() user: User,
-  ) {
+  @ApiOperation({
+    summary: 'Push local changes to server with conflict resolution',
+  })
+  async push(@Body() body: SyncPushDto, @GetUser() user: User) {
     return this.syncService.pushChanges(user, body);
   }
 
