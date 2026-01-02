@@ -38,7 +38,7 @@ export class ReportsService {
     private readonly weeklyReportRepository: EntityRepository<WeeklyReport>,
     @Inject(forwardRef(() => AiAdvisorService))
     private readonly aiAdvisorService: AiAdvisorService,
-  ) {}
+  ) { }
 
   async generateReport(userId: string, date: Date): Promise<MonthlyReport> {
     const user = await this.em.findOne(User, { id: userId });
@@ -341,7 +341,10 @@ export class ReportsService {
   async getWeeklyReports(userId: string): Promise<WeeklyReport[]> {
     return this.weeklyReportRepository.find(
       { user: { id: userId } },
-      { orderBy: { weekStartDate: 'DESC' } },
+      {
+        orderBy: { weekStartDate: 'DESC' },
+        populate: ['insights'],
+      },
     );
   }
 
@@ -411,5 +414,22 @@ export class ReportsService {
     } catch (error) {
       console.error('Error generating weekly insights:', error);
     }
+  }
+  async markWeeklyReportViewed(
+    userId: string,
+    reportId: string,
+  ): Promise<WeeklyReport> {
+    const report = await this.weeklyReportRepository.findOne({
+      id: reportId,
+      user: { id: userId },
+    });
+
+    if (!report) {
+      throw new NotFoundException('Weekly report not found');
+    }
+
+    report.viewedAt = new Date();
+    await this.em.flush();
+    return report;
   }
 }

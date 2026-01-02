@@ -10,7 +10,7 @@ import {
 import { Category } from '../entities/category.entity';
 import { MonthlyBudget } from '../entities/monthly-budget.entity';
 import { Income } from '../entities/income.entity';
-import { SavingsGoal } from '../entities/savings-goal.entity';
+import { SavingsGoal, SavingsGoalStatus } from '../entities/savings-goal.entity';
 import {
   SavingsContribution,
   ContributionType,
@@ -58,13 +58,12 @@ export class SyncService {
     private readonly chatSessionRepo: EntityRepository<ChatSession>,
     @InjectRepository(ChatMessage)
     private readonly chatMessageRepo: EntityRepository<ChatMessage>,
-  ) {}
+  ) { }
 
   async pullChanges(user: User, lastPulledAt: Date | null) {
     const twoYearsAgo = this.getTwoYearsAgo();
     const sinceDate = lastPulledAt || twoYearsAgo;
 
-    // Pull all entities updated since lastPulledAt, filtered by user
     const [
       transactions,
       categories,
@@ -79,7 +78,7 @@ export class SyncService {
       this.transactionRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
-        date: { $gte: twoYearsAgo }, // Only last 2 years
+        date: { $gte: twoYearsAgo },
       }),
       this.categoryRepo.find({
         user: user.id,
@@ -88,12 +87,12 @@ export class SyncService {
       this.budgetRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
-        month: { $gte: twoYearsAgo }, // Only last 2 years
+        month: { $gte: twoYearsAgo },
       }),
       this.incomeRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
-        month: { $gte: twoYearsAgo }, // Only last 2 years
+        month: { $gte: twoYearsAgo },
       }),
       this.savingsGoalRepo.find({
         user: user.id,
@@ -102,12 +101,12 @@ export class SyncService {
       this.savingsContributionRepo.find({
         savingsGoal: { user: user.id },
         updatedAt: { $gte: sinceDate },
-        date: { $gte: twoYearsAgo }, // Only last 2 years
+        date: { $gte: twoYearsAgo },
       }),
       this.monthlyReportRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
-        month: { $gte: twoYearsAgo }, // Only last 2 years
+        month: { $gte: twoYearsAgo },
       }),
       this.chatSessionRepo.find({
         user: user.id,
@@ -142,7 +141,7 @@ export class SyncService {
   private serializeEntities(entities: any[]): any[] {
     return entities.map((entity) => ({
       ...entity,
-      serverId: entity.id, // Map backend UUID to serverId for mobile
+      serverId: entity.id,
     }));
   }
 
@@ -153,7 +152,6 @@ export class SyncService {
     return await this.em.transactional(async (em) => {
       const results: SyncResult[] = [];
 
-      // Process each entity type
       if (changes.categories?.length) {
         const categoryResults = await this.pushCategories(
           user,
@@ -239,7 +237,6 @@ export class SyncService {
       throw new Error('Invalid updatedAt timestamp');
     }
 
-    // No serverId = new record
     if (!record.serverId) {
       const category = new Category(
         user,
@@ -260,14 +257,12 @@ export class SyncService {
       };
     }
 
-    // Find existing record
     const existing = await em.findOne(Category, {
       id: record.serverId,
       user: user.id,
     });
 
     if (!existing) {
-      // Server record doesn't exist - create new one
       const category = new Category(
         user,
         record.name,
@@ -275,7 +270,7 @@ export class SyncService {
         record.color,
         record.displayOrder ?? 0,
       );
-      category.id = record.serverId; // Use the serverId as the new id
+      category.id = record.serverId;
       if (record.isDefault !== undefined) category.isDefault = record.isDefault;
       em.persist(category);
 
@@ -288,7 +283,6 @@ export class SyncService {
       };
     }
 
-    // Handle deletion
     if (record.isDeleted) {
       existing.deletedAt = new Date();
       return {
@@ -299,9 +293,7 @@ export class SyncService {
       };
     }
 
-    // Compare timestamps - last-write-wins
     if (clientUpdatedAt > existing.updatedAt) {
-      // Client wins - update server
       em.assign(existing, {
         name: record.name,
         icon: record.icon,
@@ -320,7 +312,6 @@ export class SyncService {
       };
     }
 
-    // Server wins - return server version
     return {
       entityType: 'category',
       clientId: record.id,
@@ -365,16 +356,15 @@ export class SyncService {
       throw new Error('Invalid updatedAt timestamp');
     }
 
-    // No serverId = new record
     if (!record.serverId) {
       const transaction = new Transaction(
         user,
-        record.type || TransactionType.EXPENSE,
+        (record.type || TransactionType.EXPENSE).toLowerCase() as TransactionType,
         record.title,
         record.amount,
         record.currency || user.defaultCurrency,
         new Date(record.date),
-        record.source || TransactionSource.MANUAL,
+        (record.source || TransactionSource.MANUAL).toLowerCase() as TransactionSource,
       );
       if (record.description) transaction.description = record.description;
       if (record.metadata) transaction.metadata = record.metadata;
@@ -396,22 +386,20 @@ export class SyncService {
       };
     }
 
-    // Find existing record
     const existing = await em.findOne(Transaction, {
       id: record.serverId,
       user: user.id,
     });
 
     if (!existing) {
-      // Server record doesn't exist - create new one
       const transaction = new Transaction(
         user,
-        record.type || TransactionType.EXPENSE,
+        (record.type || TransactionType.EXPENSE).toLowerCase() as TransactionType,
         record.title,
         record.amount,
         record.currency || user.defaultCurrency,
         new Date(record.date),
-        record.source || TransactionSource.MANUAL,
+        (record.source || TransactionSource.MANUAL).toLowerCase() as TransactionSource,
       );
       transaction.id = record.serverId;
       if (record.description) transaction.description = record.description;
@@ -434,7 +422,6 @@ export class SyncService {
       };
     }
 
-    // Handle deletion - hard delete for transactions
     if (record.isDeleted) {
       em.remove(existing);
       return {
@@ -445,16 +432,14 @@ export class SyncService {
       };
     }
 
-    // Compare timestamps - last-write-wins
     if (clientUpdatedAt > existing.updatedAt) {
-      // Client wins - update server
       const updateData: any = {
-        type: record.type ?? existing.type,
+        type: record.type ? record.type.toLowerCase() : existing.type,
         title: record.title ?? existing.title,
         amount: record.amount ?? existing.amount,
         currency: record.currency ?? existing.currency,
         date: record.date ? new Date(record.date) : existing.date,
-        source: record.source ?? existing.source,
+        source: record.source ? record.source.toLowerCase() : existing.source,
         description: record.description ?? existing.description,
         metadata: record.metadata ?? existing.metadata,
         updatedAt: clientUpdatedAt,
@@ -483,7 +468,6 @@ export class SyncService {
       };
     }
 
-    // Server wins - return server version
     return {
       entityType: 'transaction',
       clientId: record.id,
@@ -528,7 +512,6 @@ export class SyncService {
       throw new Error('Invalid updatedAt timestamp');
     }
 
-    // Find or create category reference
     let category: Category | null = null;
     if (record.categoryId) {
       category = await em.findOne(Category, {
@@ -537,7 +520,6 @@ export class SyncService {
       });
     }
 
-    // No serverId = new record
     if (!record.serverId) {
       if (!category) {
         throw new Error('Category not found for budget');
@@ -563,14 +545,12 @@ export class SyncService {
       };
     }
 
-    // Find existing record
     const existing = await em.findOne(MonthlyBudget, {
       id: record.serverId,
       user: user.id,
     });
 
     if (!existing) {
-      // Server record doesn't exist - create new one
       if (!category) {
         throw new Error('Category not found for budget');
       }
@@ -596,7 +576,6 @@ export class SyncService {
       };
     }
 
-    // Handle deletion - hard delete for budgets
     if (record.isDeleted) {
       em.remove(existing);
       return {
@@ -607,9 +586,7 @@ export class SyncService {
       };
     }
 
-    // Compare timestamps - last-write-wins
     if (clientUpdatedAt > existing.updatedAt) {
-      // Client wins - update server
       em.assign(existing, {
         allocatedAmount: record.allocatedAmount ?? existing.allocatedAmount,
         currentSpending: record.currentSpending ?? existing.currentSpending,
@@ -630,7 +607,6 @@ export class SyncService {
       };
     }
 
-    // Server wins - return server version
     return {
       entityType: 'budget',
       clientId: record.id,
@@ -675,7 +651,6 @@ export class SyncService {
       throw new Error('Invalid updatedAt timestamp');
     }
 
-    // No serverId = new record
     if (!record.serverId) {
       const income = new Income(
         user,
@@ -696,14 +671,12 @@ export class SyncService {
       };
     }
 
-    // Find existing record
     const existing = await em.findOne(Income, {
       id: record.serverId,
       user: user.id,
     });
 
     if (!existing) {
-      // Server record doesn't exist - create new one
       const income = new Income(
         user,
         record.name,
@@ -724,7 +697,6 @@ export class SyncService {
       };
     }
 
-    // Handle deletion - hard delete for income
     if (record.isDeleted) {
       em.remove(existing);
       return {
@@ -735,9 +707,7 @@ export class SyncService {
       };
     }
 
-    // Compare timestamps - last-write-wins
     if (clientUpdatedAt > existing.updatedAt) {
-      // Client wins - update server
       em.assign(existing, {
         name: record.name ?? existing.name,
         amount: record.amount ?? existing.amount,
@@ -756,7 +726,6 @@ export class SyncService {
       };
     }
 
-    // Server wins - return server version
     return {
       entityType: 'income',
       clientId: record.id,
@@ -801,7 +770,6 @@ export class SyncService {
       throw new Error('Invalid updatedAt timestamp');
     }
 
-    // No serverId = new record
     if (!record.serverId) {
       const savingsGoal = new SavingsGoal(
         user,
@@ -813,7 +781,9 @@ export class SyncService {
       if (record.deadline) savingsGoal.deadline = new Date(record.deadline);
       if (record.isGeneralBox !== undefined)
         savingsGoal.isGeneralBox = record.isGeneralBox;
-      if (record.status) savingsGoal.status = record.status;
+      if (record.status) {
+        savingsGoal.status = record.status.toLowerCase() as SavingsGoalStatus;
+      }
       em.persist(savingsGoal);
 
       return {
@@ -825,14 +795,12 @@ export class SyncService {
       };
     }
 
-    // Find existing record
     const existing = await em.findOne(SavingsGoal, {
       id: record.serverId,
       user: user.id,
     });
 
     if (!existing) {
-      // Server record doesn't exist - create new one
       const savingsGoal = new SavingsGoal(
         user,
         record.name,
@@ -844,7 +812,9 @@ export class SyncService {
       if (record.deadline) savingsGoal.deadline = new Date(record.deadline);
       if (record.isGeneralBox !== undefined)
         savingsGoal.isGeneralBox = record.isGeneralBox;
-      if (record.status) savingsGoal.status = record.status;
+      if (record.status) {
+        savingsGoal.status = record.status.toLowerCase() as SavingsGoalStatus;
+      }
       em.persist(savingsGoal);
 
       return {
@@ -856,7 +826,6 @@ export class SyncService {
       };
     }
 
-    // Handle deletion - soft delete for savings goals
     if (record.isDeleted) {
       existing.deletedAt = new Date();
       return {
@@ -867,9 +836,7 @@ export class SyncService {
       };
     }
 
-    // Compare timestamps - last-write-wins
     if (clientUpdatedAt > existing.updatedAt) {
-      // Client wins - update server
       em.assign(existing, {
         name: record.name ?? existing.name,
         targetAmount: record.targetAmount ?? existing.targetAmount,
@@ -878,7 +845,7 @@ export class SyncService {
           ? new Date(record.deadline)
           : existing.deadline,
         isGeneralBox: record.isGeneralBox ?? existing.isGeneralBox,
-        status: record.status ?? existing.status,
+        status: record.status ? record.status.toLowerCase() : existing.status,
         updatedAt: clientUpdatedAt,
       });
 
@@ -891,7 +858,6 @@ export class SyncService {
       };
     }
 
-    // Server wins - return server version
     return {
       entityType: 'savingsGoal',
       clientId: record.id,
@@ -940,7 +906,6 @@ export class SyncService {
       throw new Error('Invalid updatedAt timestamp');
     }
 
-    // Find savings goal reference
     let savingsGoal: SavingsGoal | null = null;
     if (record.savingsGoalId) {
       savingsGoal = await em.findOne(SavingsGoal, {
@@ -949,7 +914,6 @@ export class SyncService {
       });
     }
 
-    // No serverId = new record
     if (!record.serverId) {
       if (!savingsGoal) {
         throw new Error('Savings goal not found for contribution');
@@ -959,7 +923,7 @@ export class SyncService {
         user,
         savingsGoal,
         record.amount,
-        record.type || ContributionType.CONTRIBUTION,
+        (record.type || ContributionType.CONTRIBUTION).toLowerCase() as ContributionType,
         new Date(record.date),
       );
       if (record.notes) contribution.notes = record.notes;
@@ -974,14 +938,12 @@ export class SyncService {
       };
     }
 
-    // Find existing record
     const existing = await em.findOne(SavingsContribution, {
       id: record.serverId,
       savingsGoal: { user: user.id },
     });
 
     if (!existing) {
-      // Server record doesn't exist - create new one
       if (!savingsGoal) {
         throw new Error('Savings goal not found for contribution');
       }
@@ -990,7 +952,7 @@ export class SyncService {
         user,
         savingsGoal,
         record.amount,
-        record.type || ContributionType.CONTRIBUTION,
+        (record.type || ContributionType.CONTRIBUTION).toLowerCase() as ContributionType,
         new Date(record.date),
       );
       contribution.id = record.serverId;
@@ -1006,7 +968,6 @@ export class SyncService {
       };
     }
 
-    // Handle deletion - hard delete for contributions
     if (record.isDeleted) {
       em.remove(existing);
       return {
@@ -1017,12 +978,10 @@ export class SyncService {
       };
     }
 
-    // Compare timestamps - last-write-wins
     if (clientUpdatedAt > existing.updatedAt) {
-      // Client wins - update server
       em.assign(existing, {
         amount: record.amount ?? existing.amount,
-        type: record.type ?? existing.type,
+        type: record.type ? record.type.toLowerCase() : existing.type,
         date: record.date ? new Date(record.date) : existing.date,
         notes: record.notes ?? existing.notes,
         updatedAt: clientUpdatedAt,
@@ -1041,7 +1000,6 @@ export class SyncService {
       };
     }
 
-    // Server wins - return server version
     return {
       entityType: 'savingsContribution',
       clientId: record.id,

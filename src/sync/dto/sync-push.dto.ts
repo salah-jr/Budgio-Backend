@@ -1,54 +1,34 @@
-import { IsArray, IsOptional, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsArray, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-
-class SyncRecord {
-  serverId?: string;
-  updatedAt: Date;
-  isDeleted?: boolean;
-  [key: string]: any;
-}
 
 export class SyncPushDto {
   @ApiProperty({ type: [Object], required: false })
   @IsArray()
   @IsOptional()
-  @ValidateNested({ each: true })
-  @Type(() => SyncRecord)
-  transactions?: SyncRecord[];
+  transactions?: any[];
 
   @ApiProperty({ type: [Object], required: false })
   @IsArray()
   @IsOptional()
-  @ValidateNested({ each: true })
-  @Type(() => SyncRecord)
-  categories?: SyncRecord[];
+  categories?: any[];
 
   @ApiProperty({ type: [Object], required: false })
   @IsArray()
   @IsOptional()
-  @ValidateNested({ each: true })
-  @Type(() => SyncRecord)
-  budgets?: SyncRecord[];
+  budgets?: any[];
 
   @ApiProperty({ type: [Object], required: false })
   @IsArray()
   @IsOptional()
-  @ValidateNested({ each: true })
-  @Type(() => SyncRecord)
-  income?: SyncRecord[];
+  income?: any[];
 
   @ApiProperty({ type: [Object], required: false })
   @IsArray()
   @IsOptional()
-  @ValidateNested({ each: true })
-  @Type(() => SyncRecord)
-  savingsGoals?: SyncRecord[];
+  savingsGoals?: any[];
 
   @ApiProperty({ type: [Object], required: false })
   @IsArray()
   @IsOptional()
-  @ValidateNested({ each: true })
-  @Type(() => SyncRecord)
-  savingsContributions?: SyncRecord[];
+  savingsContributions?: any[];
 }

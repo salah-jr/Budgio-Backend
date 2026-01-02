@@ -22,19 +22,21 @@ import {
   NotificationStatus,
 } from '../entities/notification-history.entity';
 import * as bcrypt from 'bcrypt';
+import { subMonths, startOfMonth, addDays, setDate } from 'date-fns';
 
 export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
     const hashedPassword = await bcrypt.hash('password123', 10);
     const user = new User(
       'test@budgio.com',
-      'Test User',
+      'Demo User',
       AuthProvider.EMAIL,
       undefined,
       hashedPassword,
     );
     user.isEmailVerified = true;
     user.onboardingCompleted = true;
+    user.defaultCurrency = 'EGP';
     em.persist(user);
 
     const notificationPrefs = new NotificationPreference(user);
@@ -42,273 +44,138 @@ export class DatabaseSeeder extends Seeder {
     notificationPrefs.budgetAlerts = true;
     notificationPrefs.weeklyReports = true;
     notificationPrefs.dailyReminders = true;
-    notificationPrefs.marketingNotifications = false;
     em.persist(notificationPrefs);
 
     const deviceToken = new DeviceToken(
       user,
-      'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
+      'ExponentPushToken[budgio_demo_token_2026]',
       DevicePlatform.IOS,
-      'iPhone 14 Pro',
+      'iPhone 15 Pro',
       'mobile',
     );
     em.persist(deviceToken);
 
-    const categories = [
-      new Category(user, 'Food & Dining', '🍔', '#FFC300', 1),
-      new Category(user, 'Transportation', '🚗', '#FF5733', 2),
-      new Category(user, 'Shopping', '🛍️', '#C70039', 3),
-      new Category(user, 'Entertainment', '🎬', '#900C3F', 4),
-      new Category(user, 'Bills & Utilities', '💡', '#581845', 5),
-      new Category(user, 'Healthcare', '🏥', '#2ECC71', 6),
-      new Category(user, 'Education', '📚', '#3498DB', 7),
-      new Category(user, 'Other', '📦', '#95A5A6', 8),
+    const categories = {
+      housing: new Category(user, 'Housing & Rent', '🏠', '#4F46E5', 1),
+      food: new Category(user, 'Food & Groceries', '🛒', '#10B981', 2),
+      dining: new Category(user, 'Dining & Drinks', '🍕', '#F59E0B', 3),
+      transport: new Category(user, 'Transportation', '🚗', '#3B82F6', 4),
+      utilities: new Category(user, 'Bills & Utilities', '⚡', '#6366F1', 5),
+      entertainment: new Category(user, 'Entertainment', '🍿', '#EC4899', 6),
+      shopping: new Category(user, 'Shopping', '🛍️', '#8B5CF6', 7),
+      health: new Category(user, 'Health & Fitness', '💪', '#EF4444', 8),
+      subscriptions: new Category(user, 'Subscriptions', '📺', '#06B6D4', 9),
+      savings: new Category(user, 'Savings & Investments', '📈', '#F97316', 10),
+      other: new Category(user, 'Other', '📦', '#94A3B8', 11),
+      salary: new Category(user, 'Salary', '💰', '#059669', 12),
+      freelance: new Category(user, 'Freelance', '💼', '#0891B2', 13),
+    };
+
+    Object.values(categories).forEach((cat) => em.persist(cat));
+
+    const thisMonth = new Date(Date.UTC(2026, 0, 1));
+    const lastMonth = new Date(Date.UTC(2025, 11, 1));
+    const twoMonthsAgo = new Date(Date.UTC(2025, 10, 1));
+
+    const incomes = [
+      new Income(user, 'Nov Salary', 25000, 'EGP', twoMonthsAgo),
+      new Income(user, 'Dec Salary', 25000, 'EGP', lastMonth),
+      new Income(user, 'Jan Salary', 28000, 'EGP', thisMonth),
     ];
 
-    const incomeCategories = [
-      new Category(user, 'Salary', '💰', '#27AE60', 9),
-      new Category(user, 'Freelance', '💼', '#16A085', 10),
-      new Category(user, 'Investments', '📈', '#2980B9', 11),
+    incomes.forEach((inc) => em.persist(inc));
+
+    const decBudgets = [
+      new MonthlyBudget(user, categories.food, lastMonth, 4000),
+      new MonthlyBudget(user, categories.dining, lastMonth, 2500),
+      new MonthlyBudget(user, categories.transport, lastMonth, 2000),
+      new MonthlyBudget(user, categories.shopping, lastMonth, 5000),
     ];
 
-    categories.forEach((cat) => em.persist(cat));
-    incomeCategories.forEach((cat) => em.persist(cat));
+    decBudgets[0].currentSpending = 3850;
+    decBudgets[1].currentSpending = 2900;
+    decBudgets[2].currentSpending = 1800;
+    decBudgets[3].currentSpending = 4950;
+    decBudgets.forEach((b) => em.persist(b));
 
-    const income = new Income(
-      user,
-      'Monthly Salary',
-      15000,
-      'EGP',
-      new Date('2025-11-01'),
-    );
-    em.persist(income);
-
-    const currentMonth = new Date(2025, 10, 1); // November 2025
-    const budgets = [
-      { category: categories[0], allocated: 3000, spent: 2400 }, // Food 80%
-      { category: categories[1], allocated: 1500, spent: 1200 }, // Transportation 80%
-      { category: categories[2], allocated: 2000, spent: 1500 }, // Shopping 75%
-      { category: categories[3], allocated: 1000, spent: 800 }, // Entertainment 80%
-      { category: categories[4], allocated: 2500, spent: 2500 }, // Bills 100%
+    const janBudgets = [
+      new MonthlyBudget(user, categories.housing, thisMonth, 12000),
+      new MonthlyBudget(user, categories.food, thisMonth, 4500),
+      new MonthlyBudget(user, categories.dining, thisMonth, 3000),
+      new MonthlyBudget(user, categories.transport, thisMonth, 2500),
+      new MonthlyBudget(user, categories.utilities, thisMonth, 2000),
+      new MonthlyBudget(user, categories.entertainment, thisMonth, 1500),
+      new MonthlyBudget(user, categories.health, thisMonth, 1000),
     ];
 
-    budgets.forEach(({ category, allocated, spent }) => {
-      const budget = new MonthlyBudget(user, category, currentMonth, allocated);
-      budget.currentSpending = spent;
-      em.persist(budget);
+    janBudgets[0].currentSpending = 12000;
+    janBudgets[1].currentSpending = 450;
+    janBudgets[2].currentSpending = 200;
+    janBudgets.forEach((b) => em.persist(b));
+
+    const decTransactions = [
+      new Transaction(user, TransactionType.EXPENSE, 'Monthly Rent', 12000, 'EGP', lastMonth, TransactionSource.MANUAL),
+      new Transaction(user, TransactionType.EXPENSE, 'Carrefour Groceries', 1200, 'EGP', addDays(lastMonth, 5), TransactionSource.RECEIPT),
+      new Transaction(user, TransactionType.EXPENSE, 'Apple Subscription', 150, 'EGP', addDays(lastMonth, 10), TransactionSource.MANUAL),
+      new Transaction(user, TransactionType.EXPENSE, 'Golds Gym Membership', 800, 'EGP', addDays(lastMonth, 1), TransactionSource.MANUAL),
+      new Transaction(user, TransactionType.EXPENSE, 'New Years Party', 1500, 'EGP', setDate(lastMonth, 31), TransactionSource.VOICE),
+    ];
+    decTransactions[0].category = categories.housing;
+    decTransactions[1].category = categories.food;
+    decTransactions[2].category = categories.subscriptions;
+    decTransactions[3].category = categories.health;
+    decTransactions[4].category = categories.dining;
+    decTransactions.forEach((t) => em.persist(t));
+
+    const janTransactions = [
+      new Transaction(user, TransactionType.EXPENSE, 'January Rent', 12000, 'EGP', thisMonth, TransactionSource.MANUAL),
+      new Transaction(user, TransactionType.EXPENSE, 'Starbucks Coffee', 120, 'EGP', thisMonth, TransactionSource.VOICE),
+      new Transaction(user, TransactionType.EXPENSE, 'Uber to Work', 85, 'EGP', addDays(thisMonth, 1), TransactionSource.MANUAL),
+      new Transaction(user, TransactionType.EXPENSE, 'Gourmet Market', 450, 'EGP', addDays(thisMonth, 1), TransactionSource.RECEIPT),
+      new Transaction(user, TransactionType.EXPENSE, 'Netflix Subscription', 250, 'EGP', addDays(thisMonth, 1), TransactionSource.MANUAL),
+      new Transaction(user, TransactionType.INCOME, 'Year End Bonus', 10000, 'EGP', addDays(thisMonth, 1), TransactionSource.MANUAL),
+    ];
+    janTransactions[0].category = categories.housing;
+    janTransactions[1].category = categories.dining;
+    janTransactions[2].category = categories.transport;
+    janTransactions[3].category = categories.food;
+    janTransactions[4].category = categories.subscriptions;
+    janTransactions[5].category = categories.salary;
+    janTransactions.forEach((t) => em.persist(t));
+
+    const macbookGoal = new SavingsGoal(user, 'MacBook Pro M4', 120000);
+    macbookGoal.deadline = new Date(2026, 5, 30);
+    macbookGoal.currentAmount = 10000;
+    em.persist(macbookGoal);
+
+    const emergencyFund = new SavingsGoal(user, 'Emergency Fund', 100000);
+    emergencyFund.currentAmount = 25000;
+    em.persist(emergencyFund);
+
+    const contributions = [
+      new SavingsContribution(user, emergencyFund, 20000, ContributionType.CONTRIBUTION, subMonths(thisMonth, 2)),
+      new SavingsContribution(user, emergencyFund, 5000, ContributionType.CONTRIBUTION, subMonths(thisMonth, 1)),
+      new SavingsContribution(user, macbookGoal, 10000, ContributionType.CONTRIBUTION, subMonths(thisMonth, 1)),
+    ];
+    contributions.forEach((c) => em.persist(c));
+
+    const history = [
+      new NotificationHistory(user, 'Welcome to Budgio!', 'Start tracking your expenses today.', NotificationCategory.SYSTEM, { screen: 'index' }),
+      new NotificationHistory(user, 'Budget Exceeded', 'You spent more than 2,500 EGP in Dining last month.', NotificationCategory.BUDGET, { screen: 'BudgetOverview', categoryId: categories.dining.id }),
+      new NotificationHistory(user, 'New Feature: Voice Tracking', 'Try adding a transaction using your voice!', NotificationCategory.SYSTEM, { screen: 'Voice' }),
+    ];
+
+    history.forEach((h) => {
+      h.status = NotificationStatus.SENT;
+      em.persist(h);
     });
-
-    const transactions = [
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Grocery Shopping',
-        500,
-        'EGP',
-        new Date('2025-11-05'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Restaurant Dinner',
-        300,
-        'EGP',
-        new Date('2025-11-10'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Coffee Shop',
-        150,
-        'EGP',
-        new Date('2025-11-12'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Uber Rides',
-        400,
-        'EGP',
-        new Date('2025-11-08'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Gas Station',
-        500,
-        'EGP',
-        new Date('2025-11-15'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Clothing Store',
-        800,
-        'EGP',
-        new Date('2025-11-07'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Electronics',
-        700,
-        'EGP',
-        new Date('2025-11-14'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Movie Tickets',
-        200,
-        'EGP',
-        new Date('2025-11-09'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Concert',
-        600,
-        'EGP',
-        new Date('2025-11-16'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Electricity Bill',
-        800,
-        'EGP',
-        new Date('2025-11-01'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Internet Bill',
-        500,
-        'EGP',
-        new Date('2025-11-01'),
-        TransactionSource.MANUAL,
-      ),
-      new Transaction(
-        user,
-        TransactionType.EXPENSE,
-        'Water Bill',
-        300,
-        'EGP',
-        new Date('2025-11-01'),
-        TransactionSource.MANUAL,
-      ),
-    ];
-
-    transactions[0].category = categories[0];
-    transactions[1].category = categories[0];
-    transactions[2].category = categories[0];
-    transactions[3].category = categories[1];
-    transactions[4].category = categories[1];
-    transactions[5].category = categories[2];
-    transactions[6].category = categories[2];
-    transactions[7].category = categories[3];
-    transactions[8].category = categories[3];
-    transactions[9].category = categories[4];
-    transactions[10].category = categories[4];
-    transactions[11].category = categories[4];
-
-    transactions.forEach((txn) => em.persist(txn));
-
-    const notifications = [
-      new NotificationHistory(
-        user,
-        'Budget Alert',
-        "You've used 80% of your Food & Dining budget",
-        NotificationCategory.BUDGET,
-        {
-          type: 'budget',
-          budgetId: 'sample-id',
-          categoryId: categories[0].id,
-          percentage: '80',
-          screen: 'BudgetOverview',
-        },
-      ),
-      new NotificationHistory(
-        user,
-        'Budget Exceeded',
-        "You've exceeded your Bills & Utilities budget",
-        NotificationCategory.BUDGET,
-        {
-          type: 'budget',
-          budgetId: 'sample-id',
-          categoryId: categories[4].id,
-          percentage: '100',
-          screen: 'BudgetOverview',
-        },
-      ),
-      new NotificationHistory(
-        user,
-        'Weekly Report Ready',
-        'Your weekly financial summary is now available',
-        NotificationCategory.REPORT,
-        {
-          type: 'report',
-          period: 'weekly',
-          screen: 'Reports',
-        },
-      ),
-    ];
-
-    notifications.forEach((notif) => {
-      notif.status = NotificationStatus.SENT;
-      notif.badge = 1;
-      notif.sound = 'default';
-      em.persist(notif);
-    });
-
-    const savingsGoal = new SavingsGoal(user, 'Emergency Fund', 50000);
-    savingsGoal.deadline = new Date('2026-12-31');
-    em.persist(savingsGoal);
-
-    const contribution1 = new SavingsContribution(
-      user,
-      savingsGoal,
-      5000,
-      ContributionType.CONTRIBUTION,
-      new Date('2025-11-01'),
-    );
-    contribution1.notes = 'Initial contribution';
-    em.persist(contribution1);
-
-    const contribution2 = new SavingsContribution(
-      user,
-      savingsGoal,
-      3000,
-      ContributionType.CONTRIBUTION,
-      new Date('2025-11-15'),
-    );
-    contribution2.notes = 'Mid-month savings';
-    em.persist(contribution2);
 
     await em.flush();
 
-    console.log('✅ Database seeded successfully!');
-    console.log('📧 Test user: test@budgio.com');
-    console.log('🔑 Password: password123');
-    console.log('📊 Created:');
-    console.log('  - 1 user with email verification');
-    console.log('  - 11 categories (8 expense + 3 income)');
-    console.log('  - 1 income source');
-    console.log('  - 5 monthly budgets with spending data');
-    console.log('  - 12 transactions');
-    console.log('  - 1 savings goal with 2 contributions');
-    console.log('  - 1 device token');
-    console.log('  - Notification preferences');
-    console.log('  - 3 notification history records');
+    console.log('🚀 COMPREHENSIVE SEEDING COMPLETE');
+    console.log('👤 User: test@budgio.com / password123');
+    console.log('📅 Active Month: January 2026');
+    console.log('💰 Income: 28,000 House + Carry Forward');
+    console.log('📦 Categories: 13 customized with emojis');
   }
 }

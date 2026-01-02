@@ -14,6 +14,8 @@ export enum NotificationCategory {
   REPORT = 'report',
   REMINDER = 'reminder',
   MARKETING = 'marketing',
+  SYSTEM = 'system',
+  NEWS = 'news',
 }
 
 @Entity({ tableName: 'notification_history' })

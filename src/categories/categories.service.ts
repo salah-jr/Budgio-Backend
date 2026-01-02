@@ -44,12 +44,24 @@ export class CategoriesService {
     user: User,
     createCategoryDto: CreateCategoryDto,
   ): Promise<Category> {
+    let displayOrder = createCategoryDto.displayOrder;
+
+    if (displayOrder === undefined || displayOrder === null) {
+      const existingCategories = await this.categoryRepository.find(
+        { user, deletedAt: null },
+        { orderBy: { displayOrder: 'DESC' }, limit: 1 }
+      );
+      displayOrder = existingCategories.length > 0
+        ? existingCategories[0].displayOrder + 1
+        : 0;
+    }
+
     const category = new Category(
       user,
       createCategoryDto.name,
       createCategoryDto.icon,
       createCategoryDto.color,
-      createCategoryDto.displayOrder ?? 0,
+      displayOrder,
     );
     await this.categoryRepository.getEntityManager().persistAndFlush(category);
     return category;

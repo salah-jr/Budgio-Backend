@@ -25,19 +25,19 @@ export class WeeklyReport extends BaseEntity {
   @Property({ type: types.date })
   weekEndDate: Date;
 
-  @Property({ type: types.decimal, precision: 10, scale: 2 })
+  @Property({ type: types.double })
   totalIncome: number;
 
-  @Property({ type: types.decimal, precision: 10, scale: 2 })
+  @Property({ type: types.double })
   totalSpent: number;
 
   @Property({ type: types.integer })
   transactionCount: number;
 
-  @Property({ type: types.decimal, precision: 10, scale: 2 })
+  @Property({ type: types.double })
   averageTransactionValue: number;
 
-  @Property({ type: types.decimal, precision: 10, scale: 2 })
+  @Property({ type: types.double })
   spendingBudget: number;
 
   @Property({ type: types.json })
@@ -46,7 +46,7 @@ export class WeeklyReport extends BaseEntity {
   @Property({ type: types.json })
   spendingTrend: Record<string, number>;
 
-  @Property({ type: types.decimal, precision: 5, scale: 2 })
+  @Property({ type: types.double })
   percentageChange: number;
 
   @Property({ type: types.datetime })

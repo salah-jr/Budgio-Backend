@@ -7,7 +7,7 @@ export class SyncPullDto {
     example: '2024-01-15T10:30:00.000Z',
     required: false,
   })
-  @IsDateString()
   @IsOptional()
-  lastPulledAt?: Date;
+  @IsDateString()
+  lastPulledAt?: string;
 }

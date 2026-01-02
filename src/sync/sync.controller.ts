@@ -12,7 +12,7 @@ import { SyncPushDto } from './dto/sync-push.dto';
 @UseGuards(AuthGuard)
 @ApiBearerAuth()
 export class SyncController {
-  constructor(private readonly syncService: SyncService) {}
+  constructor(private readonly syncService: SyncService) { }
 
   @Get('pull')
   @ApiOperation({ summary: 'Pull server changes since lastPulledAt timestamp' })

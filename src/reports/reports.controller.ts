@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Query, Param, Body } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -15,7 +15,7 @@ import { User } from '../entities/user.entity';
 @ApiBearerAuth()
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reportsService: ReportsService) {}
+  constructor(private readonly reportsService: ReportsService) { }
 
   @Post('generate')
   @ApiOperation({ summary: 'Generate monthly report with AI insights' })
@@ -132,5 +132,22 @@ export class ReportsController {
   })
   async getReport(@GetUser() user: User, @Query('month') month?: string) {
     return this.reportsService.getReport(user.id, month);
+  }
+
+  @Patch('weekly/:id/view')
+  @ApiOperation({ summary: 'Mark weekly report as viewed' })
+  @ApiResponse({
+    status: 200,
+    description: 'Weekly report marked as viewed',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Weekly report not found',
+  })
+  async markWeeklyReportViewed(
+    @GetUser() user: User,
+    @Param('id') reportId: string,
+  ) {
+    return this.reportsService.markWeeklyReportViewed(user.id, reportId);
   }
 }
