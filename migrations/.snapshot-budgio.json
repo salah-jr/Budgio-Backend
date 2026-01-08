@@ -574,6 +574,16 @@
           "nullable": false,
           "default": "false",
           "mappedType": "boolean"
+        },
+        "is_admin": {
+          "name": "is_admin",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
         }
       },
       "name": "users",
@@ -1808,7 +1818,9 @@
             "budget",
             "report",
             "reminder",
-            "marketing"
+            "marketing",
+            "system",
+            "news"
           ],
           "mappedType": "enum"
         },
@@ -3689,25 +3701,21 @@
         },
         "total_income": {
           "name": "total_income",
-          "type": "numeric(10,2)",
+          "type": "double precision",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "precision": 10,
-          "scale": 2,
-          "mappedType": "decimal"
+          "mappedType": "double"
         },
         "total_spent": {
           "name": "total_spent",
-          "type": "numeric(10,2)",
+          "type": "double precision",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "precision": 10,
-          "scale": 2,
-          "mappedType": "decimal"
+          "mappedType": "double"
         },
         "transaction_count": {
           "name": "transaction_count",
@@ -3720,25 +3728,21 @@
         },
         "average_transaction_value": {
           "name": "average_transaction_value",
-          "type": "numeric(10,2)",
+          "type": "double precision",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "precision": 10,
-          "scale": 2,
-          "mappedType": "decimal"
+          "mappedType": "double"
         },
         "spending_budget": {
           "name": "spending_budget",
-          "type": "numeric(10,2)",
+          "type": "double precision",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "precision": 10,
-          "scale": 2,
-          "mappedType": "decimal"
+          "mappedType": "double"
         },
         "category_breakdown": {
           "name": "category_breakdown",
@@ -3760,14 +3764,12 @@
         },
         "percentage_change": {
           "name": "percentage_change",
-          "type": "numeric(5,2)",
+          "type": "double precision",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "precision": 5,
-          "scale": 2,
-          "mappedType": "decimal"
+          "mappedType": "double"
         },
         "generated_at": {
           "name": "generated_at",

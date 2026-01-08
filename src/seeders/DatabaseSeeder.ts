@@ -39,6 +39,20 @@ export class DatabaseSeeder extends Seeder {
     user.defaultCurrency = 'EGP';
     em.persist(user);
 
+    // Admin user for testing admin features
+    const adminUser = new User(
+      'admin@budgio.com',
+      'Admin User',
+      AuthProvider.EMAIL,
+      undefined,
+      hashedPassword,
+    );
+    adminUser.isEmailVerified = true;
+    adminUser.onboardingCompleted = true;
+    adminUser.defaultCurrency = 'EGP';
+    adminUser.isAdmin = true;
+    em.persist(adminUser);
+
     const notificationPrefs = new NotificationPreference(user);
     notificationPrefs.transactionAlerts = true;
     notificationPrefs.budgetAlerts = true;
@@ -174,6 +188,7 @@ export class DatabaseSeeder extends Seeder {
 
     console.log('🚀 COMPREHENSIVE SEEDING COMPLETE');
     console.log('👤 User: test@budgio.com / password123');
+    console.log('🔐 Admin: admin@budgio.com / password123');
     console.log('📅 Active Month: January 2026');
     console.log('💰 Income: 28,000 House + Carry Forward');
     console.log('📦 Categories: 13 customized with emojis');

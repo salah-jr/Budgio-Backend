@@ -19,12 +19,36 @@ import type { Response } from 'express';
 import { AiAdvisorService } from './ai-advisor.service';
 import { GetUser } from '../auth/get-user.decorator';
 import { User } from '../entities/user.entity';
-import { GetAdviceDto, ChatMessageDto } from './dto/create-ai-advisor.dto';
+import { GetAdviceDto, ChatMessageDto, ProcessSmsDto } from './dto/create-ai-advisor.dto';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { Category } from '../entities/category.entity';
 
 @ApiTags('AI Advisor')
 @Controller('ai-advisor')
 export class AiAdvisorController {
-  constructor(private readonly aiAdvisorService: AiAdvisorService) {}
+  constructor(
+    private readonly aiAdvisorService: AiAdvisorService,
+    private readonly em: EntityManager,
+  ) {}
+
+  @Post('process-sms')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Process SMS text to extract transaction details' })
+  @ApiResponse({ status: 200, description: 'Extracted transaction details' })
+  async processSms(@GetUser() user: User, @Body() dto: ProcessSmsDto) {
+    try {
+      const categories = await this.em.find(Category, { user: { id: user.id } });
+      const mappedCategories = categories.map((c) => ({ id: c.id, name: c.name }));
+      
+      return await this.aiAdvisorService.processSms(
+        dto.text,
+        user.defaultCurrency,
+        mappedCategories,
+      );
+    } catch (error: any) {
+      throw new BadRequestException(error.message || 'Failed to process SMS');
+    }
+  }
 
   @Post('advice')
   @ApiBearerAuth()

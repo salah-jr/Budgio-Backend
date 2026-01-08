@@ -29,3 +29,13 @@ export class ChatMessageDto {
   @IsString()
   sessionId?: string;
 }
+
+export class ProcessSmsDto {
+  @ApiProperty({
+    description: 'SMS content to process',
+    example: 'Spent $50 at Grocery Store',
+  })
+  @IsString()
+  @IsNotEmpty()
+  text: string;
+}

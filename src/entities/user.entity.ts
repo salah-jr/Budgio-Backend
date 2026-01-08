@@ -64,6 +64,9 @@ export class User extends BaseEntity {
   @Property({ default: false })
   enableDailyReminder: boolean = false;
 
+  @Property({ default: false })
+  isAdmin: boolean = false;
+
   @OneToMany(() => Income, (income) => income.user)
   incomes = new Collection<Income>(this);
 

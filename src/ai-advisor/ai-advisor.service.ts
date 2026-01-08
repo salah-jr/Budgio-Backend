@@ -182,6 +182,51 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     return this.parseJsonResponse(response.text);
   }
 
+  async processSms(
+    text: string,
+    currency: string = 'USD',
+    categories: Array<{ id: string; name: string }> = [],
+  ): Promise<any> {
+    const categoriesList = categories.length
+      ? `Available categories (return the ID): ${categories.map((c) => `${c.id}: ${c.name}`).join(', ')}. Try to match the transaction to one of these category IDs.`
+      : '';
+
+    const prompt = `
+      Analyze this SMS text. If it is a financial transaction notification (bank, credit card, wallet), extract the following fields and return them as a JSON object:
+      - type (string, "expense" or "income", determine from context e.g. debited vs credited)
+      - title (string, merchant name or brief description of transaction)
+      - amount (number, the monetary value, default 0)
+      - currency (string, default "${currency}" or extract from text)
+      - categoryId (string, the ID of the matching category from the list below, NOT the name)
+      - date (ISO string YYYY-MM-DD format, default today's date unless specified)
+      - description (string, optional additional details or notes, put the original SMS text here)
+      - merchantName (string, vendor/merchant name if mentioned)
+
+      ${categoriesList}
+
+      IMPORTANT: Return the category ID (like "123e4567-e89b-12d3-a456-426614174000"), NOT the category name.
+
+      Examples:
+      - "Acct XX1234 Debited USD 50.00 at WALMART on 01-Jan. Avl Bal USD 500." -> type: "expense", title: "WALMART", amount: 50, currency: "USD"
+      - "Acct XX1234 Credited USD 1000.00 Salary." -> type: "income", title: "Salary", amount: 1000, currency: "USD"
+
+      If it is NOT a financial command/notification, return { "error": "Input is not a financial notification" }.
+      Ensure the response is valid JSON with all required fields.
+    `;
+
+    const response = await this.ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: prompt }, { text: `SMS Text: "${text}"` }],
+        },
+      ],
+    });
+
+    return this.parseJsonResponse(response.text);
+  }
+
   async chat(
     userId: string,
     message: string,
