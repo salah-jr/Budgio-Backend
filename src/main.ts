@@ -28,7 +28,7 @@ async function bootstrap() {
 
   const TEN_MINUTES = 10 * 60 * 1000;
 
-  app.use(helmet());
+  // app.use(helmet());
 
   app.use(
     session({
