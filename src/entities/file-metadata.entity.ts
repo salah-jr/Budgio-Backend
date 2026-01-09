@@ -26,8 +26,8 @@ export class FileMetadata extends BaseEntity {
   @Property()
   size: number;
 
-  @Property({ default: 'budgio-files' })
-  bucket: string = 'budgio-files';
+  @Property({ default: 'maal-files' })
+  bucket: string = 'maal-files';
 
   @Property()
   @Index()

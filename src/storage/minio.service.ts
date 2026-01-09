@@ -11,7 +11,7 @@ export class MinioService implements OnModuleInit {
 
   constructor(private configService: ConfigService) {
     this.bucketName =
-      this.configService.get<string>('MINIO_BUCKET_NAME') || 'budgio-files';
+      this.configService.get<string>('MINIO_BUCKET_NAME') || 'maal-files';
 
     this.publicUrl = this.configService.get<string>('MINIO_PUBLIC_URL') || null;
 

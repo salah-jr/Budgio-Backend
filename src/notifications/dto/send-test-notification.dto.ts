@@ -6,7 +6,7 @@ export class SendTestNotificationDto {
   @IsString()
   title: string;
 
-  @ApiProperty({ example: 'This is a test notification from Budgio' })
+  @ApiProperty({ example: 'This is a test notification from Maal' })
   @IsString()
   body: string;
 

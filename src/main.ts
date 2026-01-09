@@ -34,7 +34,7 @@ async function bootstrap() {
     session({
       secret:
         process.env.SESSION_SECRET ||
-        'budgio-session-secret-key-change-in-production',
+        'maal-session-secret-key-change-in-production',
       resave: false,
       saveUninitialized: false,
       cookie: {
@@ -70,10 +70,10 @@ async function bootstrap() {
   });
 
   const config = new DocumentBuilder()
-    .setTitle('Budgio API')
-    .setDescription('The Budgio API description')
+    .setTitle('Maal API')
+    .setDescription('The Maal API description')
     .setVersion('1.0')
-    .addTag('Budgio')
+    .addTag('Maal')
     .addBearerAuth()
     .build();
 

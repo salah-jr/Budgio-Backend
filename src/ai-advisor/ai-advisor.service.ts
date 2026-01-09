@@ -39,7 +39,7 @@ export class AiAdvisorService {
       model: 'gemini-2.5-flash',
       contents: text,
       config: {
-        systemInstruction: `You are a helpful financial advisor assistant for the Budgio budgeting application. Your role is to provide practical, actionable financial advice to users.
+        systemInstruction: `You are a helpful financial advisor assistant for the Maal budgeting application. Your role is to provide practical, actionable financial advice to users.
 
 Guidelines:
 - Provide clear, specific, and actionable financial advice
@@ -313,7 +313,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
         { role: 'user', parts: [{ text: message }] },
       ],
       config: {
-        systemInstruction: `You are a helpful financial advisor assistant for the Budgio budgeting application. Your role is to provide practical, actionable financial advice to users.
+        systemInstruction: `You are a helpful financial advisor assistant for the Maal budgeting application. Your role is to provide practical, actionable financial advice to users.
 The user's currency is ${currency}. Always use this currency symbol or code when mentioning monetary values.
 
 Guidelines:

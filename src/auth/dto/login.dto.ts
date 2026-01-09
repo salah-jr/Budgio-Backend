@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class LoginDto {
   @ApiProperty({
-    example: 'test@budgio.com',
+    example: 'test@maal.com',
     description: 'Email address of the user',
   })
   @IsNotEmpty({ message: 'Email is required' })

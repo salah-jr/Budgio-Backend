@@ -14,7 +14,7 @@ export class MailService {
 
   async sendUserConfirmation(email: string, token: string) {
     const url = `example.com/auth/confirm?token=${token}`;
-    const subject = 'Welcome to Budgio! Confirm your Email';
+    const subject = 'Welcome to Maal! Confirm your Email';
 
     try {
       await this.mailerService.sendMail({
@@ -41,7 +41,7 @@ export class MailService {
   }
 
   async sendPasswordResetEmail(email: string, name: string, resetUrl: string) {
-    const subject = 'Password Reset Request - Budgio';
+    const subject = 'Password Reset Request - Maal';
 
     try {
       await this.mailerService.sendMail({

@@ -28,7 +28,7 @@ export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
     const hashedPassword = await bcrypt.hash('password123', 10);
     const user = new User(
-      'test@budgio.com',
+      'test@maal.com',
       'Demo User',
       AuthProvider.EMAIL,
       undefined,
@@ -41,7 +41,7 @@ export class DatabaseSeeder extends Seeder {
 
     // Admin user for testing admin features
     const adminUser = new User(
-      'admin@budgio.com',
+      'admin@maal.com',
       'Admin User',
       AuthProvider.EMAIL,
       undefined,
@@ -62,7 +62,7 @@ export class DatabaseSeeder extends Seeder {
 
     const deviceToken = new DeviceToken(
       user,
-      'ExponentPushToken[budgio_demo_token_2026]',
+      'ExponentPushToken[maal_demo_token_2026]',
       DevicePlatform.IOS,
       'iPhone 15 Pro',
       'mobile',
@@ -174,7 +174,7 @@ export class DatabaseSeeder extends Seeder {
     contributions.forEach((c) => em.persist(c));
 
     const history = [
-      new NotificationHistory(user, 'Welcome to Budgio!', 'Start tracking your expenses today.', NotificationCategory.SYSTEM, { screen: 'index' }),
+      new NotificationHistory(user, 'Welcome to Maal!', 'Start tracking your expenses today.', NotificationCategory.SYSTEM, { screen: 'index' }),
       new NotificationHistory(user, 'Budget Exceeded', 'You spent more than 2,500 EGP in Dining last month.', NotificationCategory.BUDGET, { screen: 'BudgetOverview', categoryId: categories.dining.id }),
       new NotificationHistory(user, 'New Feature: Voice Tracking', 'Try adding a transaction using your voice!', NotificationCategory.SYSTEM, { screen: 'Voice' }),
     ];
@@ -187,8 +187,8 @@ export class DatabaseSeeder extends Seeder {
     await em.flush();
 
     console.log('🚀 COMPREHENSIVE SEEDING COMPLETE');
-    console.log('👤 User: test@budgio.com / password123');
-    console.log('🔐 Admin: admin@budgio.com / password123');
+    console.log('👤 User: test@maal.com / password123');
+    console.log('🔐 Admin: admin@maal.com / password123');
     console.log('📅 Active Month: January 2026');
     console.log('💰 Income: 28,000 House + Carry Forward');
     console.log('📦 Categories: 13 customized with emojis');
