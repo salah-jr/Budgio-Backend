@@ -22,7 +22,8 @@
 		"db:migrate:up": "node dist/src/scripts/run-migrations.js",
 		"db:migrate:up:dev": "ts-node src/scripts/run-migrations.ts",
 		"db:migrate:down": "mikro-orm migration:down",
-		"db:seed": "mikro-orm seeder:run"
+		"db:seed": "node dist/src/scripts/run-seeders.js",
+		"db:seed:dev": "ts-node src/scripts/run-seeders.ts"
 	},
 	"dependencies": {
 		"@google/genai": "^1.30.0",
