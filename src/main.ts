@@ -52,6 +52,22 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
+  const config = new DocumentBuilder()
+    .setTitle('Maal API')
+    .setDescription('The Maal API description')
+    .setVersion('1.0')
+    .addTag('Maal')
+    .addBearerAuth()
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+
+  SwaggerModule.setup('docs', app, document, {
+    swaggerOptions: {
+      persistAuthorization: true,
+    },
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -67,22 +83,6 @@ async function bootstrap() {
     origin: "*",
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
-  });
-
-  const config = new DocumentBuilder()
-    .setTitle('Maal API')
-    .setDescription('The Maal API description')
-    .setVersion('1.0')
-    .addTag('Maal')
-    .addBearerAuth()
-    .build();
-
-  const documentFactory = () => SwaggerModule.createDocument(app, config);
-
-  SwaggerModule.setup('api', app, documentFactory, {
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
   });
 
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
