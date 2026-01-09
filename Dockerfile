@@ -19,6 +19,8 @@ COPY package*.json ./
 RUN npm ci --only=production && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/migrations ./migrations
+COPY --from=builder /app/src/mikro-orm.config.ts ./src/mikro-orm.config.ts
 
 RUN apk add --no-cache tini
 

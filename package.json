@@ -138,8 +138,8 @@
 	"mikro-orm": {
 		"useTsNode": true,
 		"configPaths": [
-			"./dist/mikro-orm.config.js",
-			"./src/mikro-orm.config.ts"
+			"./src/mikro-orm.config.ts",
+			"./dist/src/mikro-orm.config.js"
 		],
 		"entityGenerator": {
 			"path": "./src/entities",
