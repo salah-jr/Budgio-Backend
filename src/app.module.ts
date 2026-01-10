@@ -86,7 +86,7 @@ const logger = new Logger('MikroORM');
         dbName: configService.get<string>('DB_NAME'),
         driver: PostgreSqlDriver,
         ensureDatabase: false,
-        port: configService.get<number>('DB_PORT'),
+        port: Number(configService.get('DB_PORT')) || 5432,
         highlighter: new SqlHighlighter(),
         debug: true,
         logger: logger.log.bind(logger),
@@ -130,7 +130,7 @@ const logger = new Logger('MikroORM');
       useFactory: (config: ConfigService) => ({
         connection: {
           host: config.get('REDIS_HOST'),
-          port: config.get('REDIS_PORT'),
+          port: Number(config.get('REDIS_PORT')) || 6379,
         },
       }),
     }),
