@@ -9,18 +9,7 @@ import {
   TransactionType,
   TransactionSource,
 } from '../entities/transaction.entity';
-import { SavingsGoal } from '../entities/savings-goal.entity';
-import {
-  SavingsContribution,
-  ContributionType,
-} from '../entities/savings-contribution.entity';
-import { DeviceToken, DevicePlatform } from '../entities/device-token.entity';
 import { NotificationPreference } from '../entities/notification-preference.entity';
-import {
-  NotificationHistory,
-  NotificationCategory,
-  NotificationStatus,
-} from '../entities/notification-history.entity';
 import { Plan } from '../entities/plan.entity';
 import { Subscription } from '../entities/subscription.entity';
 import * as bcrypt from 'bcrypt';
@@ -30,7 +19,6 @@ export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
     const hashedPassword = await bcrypt.hash('password', 10);
 
-    // Create infinite admin plan
     let adminPlan = await em.findOne(Plan, { name: 'Admin Infinite' });
 
     if (!adminPlan) {
@@ -40,7 +28,6 @@ export class DatabaseSeeder extends Seeder {
       console.log('✅ Admin Infinite Plan created');
     }
 
-    // Create 5 admin users
     const adminUsers = [
       { email: 'hisham@maal.com', name: 'Hisham' },
       { email: 'khaled@maal.com', name: 'Khaled' },
@@ -66,13 +53,11 @@ export class DatabaseSeeder extends Seeder {
       em.persist(user);
       users.push(user);
 
-      // Create infinite subscription for admin
       const startDate = new Date();
       const endDate = addYears(startDate, 100);
       const subscription = new Subscription(user, adminPlan, startDate, endDate);
       em.persist(subscription);
 
-      // Create notification preferences
       const notificationPrefs = new NotificationPreference(user);
       notificationPrefs.transactionAlerts = true;
       notificationPrefs.budgetAlerts = true;
@@ -81,9 +66,7 @@ export class DatabaseSeeder extends Seeder {
 
     await em.flush();
 
-    // Create minimal data for ALL users
     for (const user of users) {
-      // Basic categories
       const categories = {
         food: new Category(user, 'Food & Groceries', '🛒', '#10B981', 1),
         transport: new Category(user, 'Transportation', '🚗', '#3B82F6', 2),
@@ -96,16 +79,13 @@ export class DatabaseSeeder extends Seeder {
 
       const thisMonth = new Date(Date.UTC(2026, 0, 1));
 
-      // Single income
       const income = new Income(user, 'Jan Salary', 25000, 'EGP', thisMonth);
       em.persist(income);
 
-      // Minimal budget
       const budget = new MonthlyBudget(user, categories.food, thisMonth, 3000);
       budget.currentSpending = 500;
       em.persist(budget);
 
-      // Minimal transactions
       const transactions = [
         new Transaction(user, TransactionType.EXPENSE, 'Groceries', 500, 'EGP', thisMonth, TransactionSource.MANUAL),
         new Transaction(user, TransactionType.INCOME, 'Salary', 25000, 'EGP', thisMonth, TransactionSource.MANUAL),

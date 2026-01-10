@@ -107,8 +107,8 @@ const logger = new Logger('MikroORM');
           emit: 'ts',
         },
         seeder: {
-          path: './src/seeders',
-          pathTs: './src/seeders',
+          path: 'dist/src/seeders',
+          pathTs: 'src/seeders',
           defaultSeeder: 'DatabaseSeeder',
           glob: '!(*.d).{js,ts}',
           emit: 'ts',
@@ -195,4 +195,4 @@ const logger = new Logger('MikroORM');
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }
