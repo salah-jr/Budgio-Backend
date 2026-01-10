@@ -2,6 +2,8 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { MikroORM } from '@mikro-orm/core';
 
+import { DatabaseSeeder } from '../seeders/DatabaseSeeder';
+
 async function runSeeders() {
   try {
     console.log('Bootstrapping NestJS application...');
@@ -12,7 +14,7 @@ async function runSeeders() {
 
     console.log('Running seeders...');
     const seeder = orm.getSeeder();
-    await seeder.seed();
+    await seeder.seed(DatabaseSeeder);
 
     console.log('Seeding completed successfully!');
 
