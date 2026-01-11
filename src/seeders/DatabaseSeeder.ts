@@ -13,7 +13,7 @@ import { NotificationPreference } from '../entities/notification-preference.enti
 import { Plan } from '../entities/plan.entity';
 import { Subscription } from '../entities/subscription.entity';
 import * as bcrypt from 'bcrypt';
-import { addDays, addYears } from 'date-fns';
+import { addYears } from 'date-fns';
 
 export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
@@ -32,7 +32,7 @@ export class DatabaseSeeder extends Seeder {
       { email: 'hisham@maal.com', name: 'Hisham' },
       { email: 'khaled@maal.com', name: 'Khaled' },
       { email: 'salah@maal.com', name: 'Salah' },
-      { email: 'ahmed@maal.com', name: 'Ahmed' },
+      { email: 'yousef@maal.com', name: 'Yousef' },
       { email: 'mayada@maal.com', name: 'Mayada' },
     ];
 
@@ -68,11 +68,11 @@ export class DatabaseSeeder extends Seeder {
 
     for (const user of users) {
       const categories = {
-        food: new Category(user, 'Food & Groceries', '🛒', '#10B981', 1),
-        transport: new Category(user, 'Transportation', '🚗', '#3B82F6', 2),
-        utilities: new Category(user, 'Bills & Utilities', '⚡', '#6366F1', 3),
-        other: new Category(user, 'Other', '📦', '#94A3B8', 4),
-        salary: new Category(user, 'Salary', '💰', '#059669', 5),
+        food: new Category(user, 'Food & Groceries', 'shopping-cart', '#10B981', 1),
+        transport: new Category(user, 'Transportation', 'car', '#3B82F6', 2),
+        utilities: new Category(user, 'Bills & Utilities', 'zap', '#6366F1', 3),
+        other: new Category(user, 'Other', 'folder', '#94A3B8', 4),
+        salary: new Category(user, 'Salary', 'banknote', '#059669', 5),
       };
 
       Object.values(categories).forEach((cat) => em.persist(cat));

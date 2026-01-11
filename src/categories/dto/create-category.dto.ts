@@ -15,8 +15,8 @@ export class CreateCategoryDto {
   name: string;
 
   @ApiProperty({
-    example: '🍔',
-    description: 'The icon of the category (emoji or icon name)',
+    example: 'utensils',
+    description: 'The icon name for the category (e.g., utensils, car, shopping-bag)',
   })
   @IsString()
   @IsNotEmpty()
