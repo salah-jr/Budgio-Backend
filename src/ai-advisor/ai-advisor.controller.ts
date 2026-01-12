@@ -19,7 +19,7 @@ import type { Response } from 'express';
 import { AiAdvisorService } from './ai-advisor.service';
 import { GetUser } from '../auth/get-user.decorator';
 import { User } from '../entities/user.entity';
-import { GetAdviceDto, ChatMessageDto, ProcessSmsDto } from './dto/create-ai-advisor.dto';
+import { GetAdviceDto, ChatMessageDto, ProcessSmsDto, SuggestCategoryDto } from './dto/create-ai-advisor.dto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Category } from '../entities/category.entity';
 
@@ -48,6 +48,17 @@ export class AiAdvisorController {
     } catch (error: any) {
       throw new BadRequestException(error.message || 'Failed to process SMS');
     }
+  }
+
+  @Post('suggest-category')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Suggest best matching category for a transaction title' })
+  @ApiResponse({ status: 200, description: 'Suggested category ID' })
+  async suggestCategory(@GetUser() user: User, @Body() dto: SuggestCategoryDto) {
+    const categories = await this.em.find(Category, { user: { id: user.id } });
+    const mappedCategories = categories.map((c) => ({ id: c.id, name: c.name }));
+
+    return this.aiAdvisorService.suggestCategory(dto.title, mappedCategories);
   }
 
   @Post('advice')

@@ -198,6 +198,8 @@ export class SyncService {
         results.push(...contributionResults);
       }
 
+      await em.flush();
+
       return { results };
     });
   }

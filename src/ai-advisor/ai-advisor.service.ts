@@ -483,6 +483,46 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     }
   }
 
+  async suggestCategory(
+    title: string,
+    categories: Array<{ id: string; name: string }>,
+  ): Promise<{ categoryId: string | null }> {
+    if (!title || title.trim().length === 0 || categories.length === 0) {
+      return { categoryId: null };
+    }
+
+    const categoriesList = categories
+      .map((c) => `${c.id}: ${c.name}`)
+      .join(', ');
+
+    const prompt = `Given this transaction title: "${title}"
+And these available categories: ${categoriesList}
+
+Return ONLY the category ID that best matches this transaction. If no category is a good match, return the ID of a general/other category, or the closest match.
+Return ONLY the UUID, nothing else. No explanation, no quotes, just the raw UUID.`;
+
+    try {
+      const response = await this.ai.models.generateContent({
+        model: 'gemini-2.0-flash-lite',
+        contents: prompt,
+        config: {
+          temperature: 0.1,
+          topK: 1,
+        },
+      });
+
+      const categoryId = response.text?.trim() || null;
+
+      if (categoryId && categories.some((c) => c.id === categoryId)) {
+        return { categoryId };
+      }
+
+      return { categoryId: null };
+    } catch {
+      return { categoryId: null };
+    }
+  }
+
   private parseJsonResponse(text?: string): any {
     if (!text) {
       throw new Error('Failed to generate response from AI');

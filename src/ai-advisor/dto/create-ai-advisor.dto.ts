@@ -39,3 +39,13 @@ export class ProcessSmsDto {
   @IsNotEmpty()
   text: string;
 }
+
+export class SuggestCategoryDto {
+  @ApiProperty({
+    description: 'Transaction title to match with categories',
+    example: 'Starbucks Coffee',
+  })
+  @IsString()
+  @IsNotEmpty()
+  title: string;
+}
