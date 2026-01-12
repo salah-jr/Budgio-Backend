@@ -94,7 +94,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
       - amount (number, total amount, default 0)
       - currency (string, default "${currency}")
       - categoryId (string, the ID of the matching category from the list below, NOT the name)
-      - date (ISO string YYYY-MM-DD format. IMPORTANT: If the date is missing, unclear, or you are unsure, use today's date: ${new Date().toISOString().split('T')[0]})
+      - date (ISO string YYYY-MM-DD format. IMPORTANT: Today is ${new Date().toISOString().split('T')[0]}. If a specific date is not visible, you MUST use this date.)
       - description (string, optional description or notes)
       - merchantName (string, merchant/vendor name)
       - items (array of objects with name and price, optional)
@@ -145,7 +145,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
       - amount (number, the monetary value, default 0)
       - currency (string, default "${currency}")
       - categoryId (string, the ID of the matching category from the list below, NOT the name)
-      - date (ISO string YYYY-MM-DD format. IMPORTANT: If the date is missing, unclear, or you are unsure, use today's date: ${new Date().toISOString().split('T')[0]})
+      - date (ISO string YYYY-MM-DD format. IMPORTANT: Today is ${new Date().toISOString().split('T')[0]}. If a specific date is not mentioned, you MUST use this date.)
       - description (string, optional additional details or notes)
       - merchantName (string, vendor/merchant name if mentioned)
 
@@ -198,7 +198,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
       - amount (number, the monetary value, default 0)
       - currency (string, default "${currency}" or extract from text)
       - categoryId (string, the ID of the matching category from the list below, NOT the name)
-      - date (ISO string YYYY-MM-DD format. IMPORTANT: If the date is missing, unclear, or you are unsure, use today's date: ${new Date().toISOString().split('T')[0]})
+      - date (ISO string YYYY-MM-DD format. IMPORTANT: Today is ${new Date().toISOString().split('T')[0]}. If a specific date is not in the text, you MUST use this date.)
       - description (string, optional additional details or notes, put the original SMS text here)
       - merchantName (string, vendor/merchant name if mentioned)
 
