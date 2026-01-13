@@ -22,7 +22,7 @@ export class BudgetsService {
     private readonly budgetRepository: EntityRepository<MonthlyBudget>,
     private readonly notificationsService: NotificationsService,
     private readonly preferenceService: NotificationPreferenceService,
-  ) {}
+  ) { }
 
   async create(
     createMonthlyBudgetDto: CreateMonthlyBudgetDto,
@@ -101,55 +101,60 @@ export class BudgetsService {
     budget: MonthlyBudget,
     userId: string,
   ): Promise<void> {
-    await this.em.populate(budget, ['category']);
+    await this.em.populate(budget, ['category', 'user']);
 
     const percentage = (budget.currentSpending / budget.allocatedAmount) * 100;
+    const language = (budget.user?.language || 'en') as 'en' | 'ar';
 
-    if (percentage >= 80 && percentage < 100) {
-      const canSend = await this.preferenceService.canSendNotification(
-        userId,
-        'budgetAlerts',
-      );
+    // Import dynamically to avoid circular deps at module load
+    const { getBudgetNotification } = await import(
+      '../notifications/notification-content.js'
+    );
 
-      if (canSend) {
-        await this.notificationsService.sendNotification(
+    // Define thresholds to check (in order)
+    const thresholds: (50 | 90 | 100)[] = [50, 90, 100];
+
+    for (const threshold of thresholds) {
+      // Check if we've crossed this threshold and haven't notified yet
+      if (
+        percentage >= threshold &&
+        budget.lastNotifiedThreshold < threshold
+      ) {
+        const canSend = await this.preferenceService.canSendNotification(
           userId,
-          'Budget Alert',
-          `You've used ${percentage.toFixed(0)}% of your ${budget.category.name} budget`,
-          'budget' as any,
-          {
-            type: 'budget',
-            budgetId: budget.id,
-            categoryId: budget.category.id,
-            percentage: percentage.toFixed(0),
-            screen: 'BudgetOverview',
-          },
-          1,
+          'budgetAlerts',
         );
-      }
-    } else if (percentage >= 100) {
-      const canSend = await this.preferenceService.canSendNotification(
-        userId,
-        'budgetAlerts',
-      );
 
-      if (canSend) {
-        await this.notificationsService.sendNotification(
-          userId,
-          'Budget Exceeded',
-          `You've exceeded your ${budget.category.name} budget by ${(percentage - 100).toFixed(0)}%`,
-          'budget' as any,
-          {
-            type: 'budget',
-            budgetId: budget.id,
-            categoryId: budget.category.id,
-            percentage: percentage.toFixed(0),
-            screen: 'BudgetOverview',
-          },
-          1,
-          'urgent',
-        );
+        if (canSend) {
+          const content = getBudgetNotification(threshold, language);
+          const sound = threshold === 100 ? 'urgent' : 'default';
+
+          await this.notificationsService.sendNotification(
+            userId,
+            content.title,
+            content.body,
+            'budget' as any,
+            {
+              type: 'budget',
+              budgetId: budget.id,
+              categoryId: budget.category.id,
+              categoryName: budget.category.name,
+              percentage: threshold.toString(),
+              screen: 'BudgetOverview',
+            },
+            1,
+            sound,
+          );
+
+          // Update the last notified threshold
+          budget.lastNotifiedThreshold = threshold;
+          await this.em.flush();
+        }
+
+        // Only send one notification at a time (highest crossed threshold)
+        break;
       }
     }
   }
 }
+
