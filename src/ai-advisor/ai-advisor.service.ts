@@ -4,6 +4,7 @@ import {
   NotFoundException,
   Inject,
   forwardRef,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
@@ -483,11 +484,14 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     }
   }
 
+  private readonly logger = new Logger(AiAdvisorService.name);
+
   async suggestCategory(
     title: string,
     categories: Array<{ id: string; name: string }>,
   ): Promise<{ categoryId: string | null }> {
     if (!title || title.trim().length === 0 || categories.length === 0) {
+      this.logger.warn('suggestCategory: Missing title or categories');
       return { categoryId: null };
     }
 
@@ -502,8 +506,10 @@ Return ONLY the category ID that best matches this transaction. If no category i
 Return ONLY the UUID, nothing else. No explanation, no quotes, just the raw UUID.`;
 
     try {
+      this.logger.log(`Suggesting category for: "${title}" with ${categories.length} categories`);
+
       const response = await this.ai.models.generateContent({
-        model: 'gemini-2.0-flash-lite',
+        model: 'gemini-1.5-flash',
         contents: prompt,
         config: {
           temperature: 0.1,
@@ -511,14 +517,20 @@ Return ONLY the UUID, nothing else. No explanation, no quotes, just the raw UUID
         },
       });
 
-      const categoryId = response.text?.trim() || null;
+      const text = response.text?.trim() || '';
+      this.logger.log(`AI Response: "${text}"`);
+
+      const uuidMatch = text.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i);
+      const categoryId = uuidMatch ? uuidMatch[0] : null;
 
       if (categoryId && categories.some((c) => c.id === categoryId)) {
         return { categoryId };
       }
 
+      this.logger.warn(`AI returned invalid or unmatched category ID: ${categoryId}`);
       return { categoryId: null };
-    } catch {
+    } catch (error) {
+      this.logger.error('Failed to suggest category', error);
       return { categoryId: null };
     }
   }
