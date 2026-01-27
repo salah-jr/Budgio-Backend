@@ -152,6 +152,9 @@ export class SyncService {
     return await this.em.transactional(async (em) => {
       const results: SyncResult[] = [];
 
+      const categoryIdMap = new Map<string, string>();
+      const savingsGoalIdMap = new Map<string, string>();
+
       if (changes.categories?.length) {
         const categoryResults = await this.pushCategories(
           user,
@@ -159,6 +162,12 @@ export class SyncService {
           em,
         );
         results.push(...categoryResults);
+
+        for (const result of categoryResults) {
+          if (result.clientId && result.serverId) {
+            categoryIdMap.set(result.clientId, result.serverId);
+          }
+        }
       }
 
       if (changes.transactions?.length) {
@@ -166,12 +175,18 @@ export class SyncService {
           user,
           changes.transactions,
           em,
+          categoryIdMap,
         );
         results.push(...transactionResults);
       }
 
       if (changes.budgets?.length) {
-        const budgetResults = await this.pushBudgets(user, changes.budgets, em);
+        const budgetResults = await this.pushBudgets(
+          user,
+          changes.budgets,
+          em,
+          categoryIdMap,
+        );
         results.push(...budgetResults);
       }
 
@@ -187,6 +202,12 @@ export class SyncService {
           em,
         );
         results.push(...savingsGoalResults);
+
+        for (const result of savingsGoalResults) {
+          if (result.clientId && result.serverId) {
+            savingsGoalIdMap.set(result.clientId, result.serverId);
+          }
+        }
       }
 
       if (changes.savingsContributions?.length) {
@@ -194,6 +215,7 @@ export class SyncService {
           user,
           changes.savingsContributions,
           em,
+          savingsGoalIdMap,
         );
         results.push(...contributionResults);
       }
@@ -327,12 +349,13 @@ export class SyncService {
     user: User,
     records: any[],
     em: EntityManager,
+    categoryIdMap: Map<string, string>,
   ): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
 
     for (const record of records) {
       try {
-        const result = await this.processTransactionRecord(user, record, em);
+        const result = await this.processTransactionRecord(user, record, em, categoryIdMap);
         results.push(result);
       } catch (error) {
         results.push({
@@ -352,6 +375,7 @@ export class SyncService {
     user: User,
     record: any,
     em: EntityManager,
+    categoryIdMap: Map<string, string>,
   ): Promise<SyncResult> {
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
@@ -371,8 +395,11 @@ export class SyncService {
       if (record.description) transaction.description = record.description;
       if (record.metadata) transaction.metadata = record.metadata;
       if (record.categoryId) {
+        const resolvedCategoryId = record.categoryId.startsWith('temp_')
+          ? (categoryIdMap.get(record.categoryId) || record.categoryId)
+          : record.categoryId;
         const category = await em.findOne(Category, {
-          id: record.categoryId,
+          id: resolvedCategoryId,
           user: user.id,
         });
         if (category) transaction.category = category;
@@ -407,8 +434,11 @@ export class SyncService {
       if (record.description) transaction.description = record.description;
       if (record.metadata) transaction.metadata = record.metadata;
       if (record.categoryId) {
+        const resolvedCategoryId = record.categoryId.startsWith('temp_')
+          ? (categoryIdMap.get(record.categoryId) || record.categoryId)
+          : record.categoryId;
         const category = await em.findOne(Category, {
-          id: record.categoryId,
+          id: resolvedCategoryId,
           user: user.id,
         });
         if (category) transaction.category = category;
@@ -451,8 +481,11 @@ export class SyncService {
 
       if (record.categoryId !== undefined) {
         if (record.categoryId) {
+          const resolvedCategoryId = record.categoryId.startsWith('temp_')
+            ? (categoryIdMap.get(record.categoryId) || record.categoryId)
+            : record.categoryId;
           const category = await em.findOne(Category, {
-            id: record.categoryId,
+            id: resolvedCategoryId,
             user: user.id,
           });
           if (category) existing.category = category;
@@ -483,12 +516,13 @@ export class SyncService {
     user: User,
     records: any[],
     em: EntityManager,
+    categoryIdMap: Map<string, string>,
   ): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
 
     for (const record of records) {
       try {
-        const result = await this.processBudgetRecord(user, record, em);
+        const result = await this.processBudgetRecord(user, record, em, categoryIdMap);
         results.push(result);
       } catch (error) {
         results.push({
@@ -508,6 +542,7 @@ export class SyncService {
     user: User,
     record: any,
     em: EntityManager,
+    categoryIdMap: Map<string, string>,
   ): Promise<SyncResult> {
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
@@ -516,8 +551,11 @@ export class SyncService {
 
     let category: Category | null = null;
     if (record.categoryId) {
+      const resolvedCategoryId = record.categoryId.startsWith('temp_')
+        ? (categoryIdMap.get(record.categoryId) || record.categoryId)
+        : record.categoryId;
       category = await em.findOne(Category, {
-        id: record.categoryId,
+        id: resolvedCategoryId,
         user: user.id,
       });
     }
@@ -873,6 +911,7 @@ export class SyncService {
     user: User,
     records: any[],
     em: EntityManager,
+    savingsGoalIdMap: Map<string, string>,
   ): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
 
@@ -882,6 +921,7 @@ export class SyncService {
           user,
           record,
           em,
+          savingsGoalIdMap,
         );
         results.push(result);
       } catch (error) {
@@ -902,6 +942,7 @@ export class SyncService {
     user: User,
     record: any,
     em: EntityManager,
+    savingsGoalIdMap: Map<string, string>,
   ): Promise<SyncResult> {
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
@@ -910,8 +951,11 @@ export class SyncService {
 
     let savingsGoal: SavingsGoal | null = null;
     if (record.savingsGoalId) {
+      const resolvedGoalId = record.savingsGoalId.startsWith('temp_')
+        ? (savingsGoalIdMap.get(record.savingsGoalId) || record.savingsGoalId)
+        : record.savingsGoalId;
       savingsGoal = await em.findOne(SavingsGoal, {
-        id: record.savingsGoalId,
+        id: resolvedGoalId,
         user: user.id,
       });
     }
