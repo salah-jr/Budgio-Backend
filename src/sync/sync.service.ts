@@ -75,20 +75,26 @@ export class SyncService {
       chatSessions,
       chatMessages,
     ] = await Promise.all([
-      this.transactionRepo.find({
-        user: user.id,
-        updatedAt: { $gte: sinceDate },
-        date: { $gte: twoYearsAgo },
-      }),
+      this.transactionRepo.find(
+        {
+          user: user.id,
+          updatedAt: { $gte: sinceDate },
+          date: { $gte: twoYearsAgo },
+        },
+        { populate: ['category'] },
+      ),
       this.categoryRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
       }),
-      this.budgetRepo.find({
-        user: user.id,
-        updatedAt: { $gte: sinceDate },
-        month: { $gte: twoYearsAgo },
-      }),
+      this.budgetRepo.find(
+        {
+          user: user.id,
+          updatedAt: { $gte: sinceDate },
+          month: { $gte: twoYearsAgo },
+        },
+        { populate: ['category'] },
+      ),
       this.incomeRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
@@ -98,11 +104,14 @@ export class SyncService {
         user: user.id,
         updatedAt: { $gte: sinceDate },
       }),
-      this.savingsContributionRepo.find({
-        savingsGoal: { user: user.id },
-        updatedAt: { $gte: sinceDate },
-        date: { $gte: twoYearsAgo },
-      }),
+      this.savingsContributionRepo.find(
+        {
+          savingsGoal: { user: user.id },
+          updatedAt: { $gte: sinceDate },
+          date: { $gte: twoYearsAgo },
+        },
+        { populate: ['savingsGoal'] },
+      ),
       this.monthlyReportRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
@@ -112,10 +121,13 @@ export class SyncService {
         user: user.id,
         updatedAt: { $gte: sinceDate },
       }),
-      this.chatMessageRepo.find({
-        session: { user: user.id },
-        updatedAt: { $gte: sinceDate },
-      }),
+      this.chatMessageRepo.find(
+        {
+          session: { user: user.id },
+          updatedAt: { $gte: sinceDate },
+        },
+        { populate: ['session'] },
+      ),
     ]);
 
     return {
@@ -139,10 +151,13 @@ export class SyncService {
   }
 
   private serializeEntities(entities: any[]): any[] {
-    return entities.map((entity) => ({
-      ...entity,
-      serverId: entity.id,
-    }));
+    return entities.map((entity) => {
+      const serialized = entity.toJSON();
+      return {
+        ...serialized,
+        serverId: entity.id,
+      };
+    });
   }
 
   async pushChanges(
@@ -1056,8 +1071,9 @@ export class SyncService {
   }
 
   private serializeEntity(entity: any): any {
+    const serialized = entity.toJSON();
     return {
-      ...entity,
+      ...serialized,
       serverId: entity.id,
     };
   }
