@@ -164,81 +164,111 @@ export class SyncService {
     user: User,
     changes: SyncPushDto,
   ): Promise<{ results: SyncResult[] }> {
-    return await this.em.transactional(async (em) => {
-      const results: SyncResult[] = [];
-
-      const categoryIdMap = new Map<string, string>();
-      const savingsGoalIdMap = new Map<string, string>();
-
-      if (changes.categories?.length) {
-        const categoryResults = await this.pushCategories(
-          user,
-          changes.categories,
-          em,
-        );
-        results.push(...categoryResults);
-
-        for (const result of categoryResults) {
-          if (result.clientId && result.serverId) {
-            categoryIdMap.set(result.clientId, result.serverId);
-          }
-        }
-      }
-
-      if (changes.transactions?.length) {
-        const transactionResults = await this.pushTransactions(
-          user,
-          changes.transactions,
-          em,
-          categoryIdMap,
-        );
-        results.push(...transactionResults);
-      }
-
-      if (changes.budgets?.length) {
-        const budgetResults = await this.pushBudgets(
-          user,
-          changes.budgets,
-          em,
-          categoryIdMap,
-        );
-        results.push(...budgetResults);
-      }
-
-      if (changes.income?.length) {
-        const incomeResults = await this.pushIncome(user, changes.income, em);
-        results.push(...incomeResults);
-      }
-
-      if (changes.savingsGoals?.length) {
-        const savingsGoalResults = await this.pushSavingsGoals(
-          user,
-          changes.savingsGoals,
-          em,
-        );
-        results.push(...savingsGoalResults);
-
-        for (const result of savingsGoalResults) {
-          if (result.clientId && result.serverId) {
-            savingsGoalIdMap.set(result.clientId, result.serverId);
-          }
-        }
-      }
-
-      if (changes.savingsContributions?.length) {
-        const contributionResults = await this.pushSavingsContributions(
-          user,
-          changes.savingsContributions,
-          em,
-          savingsGoalIdMap,
-        );
-        results.push(...contributionResults);
-      }
-
-      await em.flush();
-
-      return { results };
+    console.log('🔄 [SYNC] Push changes started', {
+      userId: user.id,
+      userEmail: user.email,
+      categories: changes.categories?.length || 0,
+      transactions: changes.transactions?.length || 0,
+      budgets: changes.budgets?.length || 0,
+      income: changes.income?.length || 0,
+      savingsGoals: changes.savingsGoals?.length || 0,
+      savingsContributions: changes.savingsContributions?.length || 0,
     });
+
+    try {
+      return await this.em.transactional(async (em) => {
+        const results: SyncResult[] = [];
+
+        const categoryIdMap = new Map<string, string>();
+        const savingsGoalIdMap = new Map<string, string>();
+
+        if (changes.categories?.length) {
+          console.log(`📦 [SYNC] Processing ${changes.categories.length} categories...`);
+          const categoryResults = await this.pushCategories(
+            user,
+            changes.categories,
+            em,
+          );
+          results.push(...categoryResults);
+
+          for (const result of categoryResults) {
+            if (result.clientId && result.serverId) {
+              categoryIdMap.set(result.clientId, result.serverId);
+            }
+          }
+        }
+
+        if (changes.transactions?.length) {
+          console.log(`💰 [SYNC] Processing ${changes.transactions.length} transactions...`);
+          const transactionResults = await this.pushTransactions(
+            user,
+            changes.transactions,
+            em,
+            categoryIdMap,
+          );
+          results.push(...transactionResults);
+        }
+
+        if (changes.budgets?.length) {
+          console.log(`💵 [SYNC] Processing ${changes.budgets.length} budgets...`);
+          console.log('💵 [SYNC] Budget data:', JSON.stringify(changes.budgets, null, 2));
+          const budgetResults = await this.pushBudgets(
+            user,
+            changes.budgets,
+            em,
+            categoryIdMap,
+          );
+          results.push(...budgetResults);
+        }
+
+        if (changes.income?.length) {
+          console.log(`💸 [SYNC] Processing ${changes.income.length} income...`);
+          const incomeResults = await this.pushIncome(user, changes.income, em);
+          results.push(...incomeResults);
+        }
+
+        if (changes.savingsGoals?.length) {
+          console.log(`🎯 [SYNC] Processing ${changes.savingsGoals.length} savings goals...`);
+          const savingsGoalResults = await this.pushSavingsGoals(
+            user,
+            changes.savingsGoals,
+            em,
+          );
+          results.push(...savingsGoalResults);
+
+          for (const result of savingsGoalResults) {
+            if (result.clientId && result.serverId) {
+              savingsGoalIdMap.set(result.clientId, result.serverId);
+            }
+          }
+        }
+
+        if (changes.savingsContributions?.length) {
+          console.log(`🏦 [SYNC] Processing ${changes.savingsContributions.length} contributions...`);
+          const contributionResults = await this.pushSavingsContributions(
+            user,
+            changes.savingsContributions,
+            em,
+            savingsGoalIdMap,
+          );
+          results.push(...contributionResults);
+        }
+
+        console.log('💾 [SYNC] Flushing changes to database...');
+        await em.flush();
+        console.log('✅ [SYNC] Flush completed successfully');
+
+        return { results };
+      });
+    } catch (error) {
+      console.error('❌ [SYNC] Push changes failed:', {
+        userId: user.id,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        name: error instanceof Error ? error.name : undefined,
+      });
+      throw error;
+    }
   }
 
   private async pushCategories(
@@ -559,6 +589,15 @@ export class SyncService {
     em: EntityManager,
     categoryIdMap: Map<string, string>,
   ): Promise<SyncResult> {
+    console.log('💵 [SYNC] Processing budget record:', {
+      clientId: record.id,
+      serverId: record.serverId,
+      categoryId: record.categoryId,
+      month: record.month,
+      allocatedAmount: record.allocatedAmount,
+      currentSpending: record.currentSpending,
+    });
+
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
       throw new Error('Invalid updatedAt timestamp');
@@ -573,6 +612,11 @@ export class SyncService {
         id: resolvedCategoryId,
         user: user.id,
       });
+      console.log('💵 [SYNC] Category lookup:', {
+        requestedId: record.categoryId,
+        resolvedId: resolvedCategoryId,
+        found: !!category,
+      });
     }
 
     if (!record.serverId) {
@@ -580,16 +624,52 @@ export class SyncService {
         throw new Error('Category not found for budget');
       }
 
+      // Check for existing budget with same category and month
+      const monthDate = new Date(record.month);
+      const existingByUnique = await em.findOne(MonthlyBudget, {
+        category: category.id,
+        month: monthDate,
+      });
+
+      if (existingByUnique) {
+        console.log('⚠️ [SYNC] Budget already exists for this category/month, updating instead:', {
+          existingId: existingByUnique.id,
+          categoryId: category.id,
+          month: monthDate,
+        });
+
+        // Update the existing budget instead of creating a new one
+        em.assign(existingByUnique, {
+          allocatedAmount: record.allocatedAmount ?? existingByUnique.allocatedAmount,
+          currentSpending: record.currentSpending ?? existingByUnique.currentSpending,
+          updatedAt: clientUpdatedAt,
+        });
+
+        return {
+          entityType: 'budget',
+          clientId: record.id,
+          serverId: existingByUnique.id,
+          status: 'updated',
+          serverRecord: this.serializeEntity(existingByUnique),
+        };
+      }
+
       const budget = new MonthlyBudget(
         user,
         category,
-        new Date(record.month),
+        monthDate,
         record.allocatedAmount,
       );
       if (record.currentSpending !== undefined) {
         budget.currentSpending = record.currentSpending;
       }
       em.persist(budget);
+
+      console.log('✅ [SYNC] Budget created:', {
+        budgetId: budget.id,
+        categoryId: category.id,
+        month: monthDate,
+      });
 
       return {
         entityType: 'budget',
@@ -610,6 +690,36 @@ export class SyncService {
         throw new Error('Category not found for budget');
       }
 
+      // Check for existing budget with same category and month
+      const monthDate = new Date(record.month);
+      const existingByUnique = await em.findOne(MonthlyBudget, {
+        category: category.id,
+        month: monthDate,
+      });
+
+      if (existingByUnique) {
+        console.log('⚠️ [SYNC] Budget already exists for this category/month, updating instead:', {
+          existingId: existingByUnique.id,
+          requestedServerId: record.serverId,
+          categoryId: category.id,
+          month: monthDate,
+        });
+
+        em.assign(existingByUnique, {
+          allocatedAmount: record.allocatedAmount ?? existingByUnique.allocatedAmount,
+          currentSpending: record.currentSpending ?? existingByUnique.currentSpending,
+          updatedAt: clientUpdatedAt,
+        });
+
+        return {
+          entityType: 'budget',
+          clientId: record.id,
+          serverId: existingByUnique.id,
+          status: 'updated',
+          serverRecord: this.serializeEntity(existingByUnique),
+        };
+      }
+
       const budget = new MonthlyBudget(
         user,
         category,
@@ -621,6 +731,11 @@ export class SyncService {
         budget.currentSpending = record.currentSpending;
       }
       em.persist(budget);
+
+      console.log('✅ [SYNC] Budget created with serverId:', {
+        budgetId: budget.id,
+        categoryId: category.id,
+      });
 
       return {
         entityType: 'budget',
@@ -652,6 +767,10 @@ export class SyncService {
       if (category) {
         existing.category = category;
       }
+
+      console.log('✅ [SYNC] Budget updated:', {
+        budgetId: existing.id,
+      });
 
       return {
         entityType: 'budget',
