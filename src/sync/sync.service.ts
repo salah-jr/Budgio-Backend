@@ -86,6 +86,7 @@ export class SyncService {
       this.categoryRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
+        deletedAt: null, // Exclude soft-deleted categories
       }),
       this.budgetRepo.find(
         {
@@ -103,6 +104,7 @@ export class SyncService {
       this.savingsGoalRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
+        deletedAt: null, // Exclude soft-deleted savings goals
       }),
       this.savingsContributionRepo.find(
         {
