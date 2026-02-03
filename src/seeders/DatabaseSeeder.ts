@@ -22,7 +22,7 @@ import {
   NotificationStatus,
 } from '../entities/notification-history.entity';
 import * as bcrypt from 'bcrypt';
-import { subMonths, startOfMonth, addDays, setDate } from 'date-fns';
+import { subMonths, addDays, setDate } from 'date-fns';
 
 export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
@@ -128,11 +128,51 @@ export class DatabaseSeeder extends Seeder {
     janBudgets.forEach((b) => em.persist(b));
 
     const decTransactions = [
-      new Transaction(user, TransactionType.EXPENSE, 'Monthly Rent', 12000, 'EGP', lastMonth, TransactionSource.MANUAL),
-      new Transaction(user, TransactionType.EXPENSE, 'Carrefour Groceries', 1200, 'EGP', addDays(lastMonth, 5), TransactionSource.RECEIPT),
-      new Transaction(user, TransactionType.EXPENSE, 'Apple Subscription', 150, 'EGP', addDays(lastMonth, 10), TransactionSource.MANUAL),
-      new Transaction(user, TransactionType.EXPENSE, 'Golds Gym Membership', 800, 'EGP', addDays(lastMonth, 1), TransactionSource.MANUAL),
-      new Transaction(user, TransactionType.EXPENSE, 'New Years Party', 1500, 'EGP', setDate(lastMonth, 31), TransactionSource.VOICE),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Monthly Rent',
+        12000,
+        'EGP',
+        lastMonth,
+        TransactionSource.MANUAL,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Carrefour Groceries',
+        1200,
+        'EGP',
+        addDays(lastMonth, 5),
+        TransactionSource.RECEIPT,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Apple Subscription',
+        150,
+        'EGP',
+        addDays(lastMonth, 10),
+        TransactionSource.MANUAL,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Golds Gym Membership',
+        800,
+        'EGP',
+        addDays(lastMonth, 1),
+        TransactionSource.MANUAL,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'New Years Party',
+        1500,
+        'EGP',
+        setDate(lastMonth, 31),
+        TransactionSource.VOICE,
+      ),
     ];
     decTransactions[0].category = categories.housing;
     decTransactions[1].category = categories.food;
@@ -142,12 +182,60 @@ export class DatabaseSeeder extends Seeder {
     decTransactions.forEach((t) => em.persist(t));
 
     const janTransactions = [
-      new Transaction(user, TransactionType.EXPENSE, 'January Rent', 12000, 'EGP', thisMonth, TransactionSource.MANUAL),
-      new Transaction(user, TransactionType.EXPENSE, 'Starbucks Coffee', 120, 'EGP', thisMonth, TransactionSource.VOICE),
-      new Transaction(user, TransactionType.EXPENSE, 'Uber to Work', 85, 'EGP', addDays(thisMonth, 1), TransactionSource.MANUAL),
-      new Transaction(user, TransactionType.EXPENSE, 'Gourmet Market', 450, 'EGP', addDays(thisMonth, 1), TransactionSource.RECEIPT),
-      new Transaction(user, TransactionType.EXPENSE, 'Netflix Subscription', 250, 'EGP', addDays(thisMonth, 1), TransactionSource.MANUAL),
-      new Transaction(user, TransactionType.INCOME, 'Year End Bonus', 10000, 'EGP', addDays(thisMonth, 1), TransactionSource.MANUAL),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'January Rent',
+        12000,
+        'EGP',
+        thisMonth,
+        TransactionSource.MANUAL,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Starbucks Coffee',
+        120,
+        'EGP',
+        thisMonth,
+        TransactionSource.VOICE,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Uber to Work',
+        85,
+        'EGP',
+        addDays(thisMonth, 1),
+        TransactionSource.MANUAL,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Gourmet Market',
+        450,
+        'EGP',
+        addDays(thisMonth, 1),
+        TransactionSource.RECEIPT,
+      ),
+      new Transaction(
+        user,
+        TransactionType.EXPENSE,
+        'Netflix Subscription',
+        250,
+        'EGP',
+        addDays(thisMonth, 1),
+        TransactionSource.MANUAL,
+      ),
+      new Transaction(
+        user,
+        TransactionType.INCOME,
+        'Year End Bonus',
+        10000,
+        'EGP',
+        addDays(thisMonth, 1),
+        TransactionSource.MANUAL,
+      ),
     ];
     janTransactions[0].category = categories.housing;
     janTransactions[1].category = categories.dining;
@@ -167,16 +255,52 @@ export class DatabaseSeeder extends Seeder {
     em.persist(emergencyFund);
 
     const contributions = [
-      new SavingsContribution(user, emergencyFund, 20000, ContributionType.CONTRIBUTION, subMonths(thisMonth, 2)),
-      new SavingsContribution(user, emergencyFund, 5000, ContributionType.CONTRIBUTION, subMonths(thisMonth, 1)),
-      new SavingsContribution(user, macbookGoal, 10000, ContributionType.CONTRIBUTION, subMonths(thisMonth, 1)),
+      new SavingsContribution(
+        user,
+        emergencyFund,
+        20000,
+        ContributionType.CONTRIBUTION,
+        subMonths(thisMonth, 2),
+      ),
+      new SavingsContribution(
+        user,
+        emergencyFund,
+        5000,
+        ContributionType.CONTRIBUTION,
+        subMonths(thisMonth, 1),
+      ),
+      new SavingsContribution(
+        user,
+        macbookGoal,
+        10000,
+        ContributionType.CONTRIBUTION,
+        subMonths(thisMonth, 1),
+      ),
     ];
     contributions.forEach((c) => em.persist(c));
 
     const history = [
-      new NotificationHistory(user, 'Welcome to Budgio!', 'Start tracking your expenses today.', NotificationCategory.SYSTEM, { screen: 'index' }),
-      new NotificationHistory(user, 'Budget Exceeded', 'You spent more than 2,500 EGP in Dining last month.', NotificationCategory.BUDGET, { screen: 'BudgetOverview', categoryId: categories.dining.id }),
-      new NotificationHistory(user, 'New Feature: Voice Tracking', 'Try adding a transaction using your voice!', NotificationCategory.SYSTEM, { screen: 'Voice' }),
+      new NotificationHistory(
+        user,
+        'Welcome to Budgio!',
+        'Start tracking your expenses today.',
+        NotificationCategory.SYSTEM,
+        { screen: 'index' },
+      ),
+      new NotificationHistory(
+        user,
+        'Budget Exceeded',
+        'You spent more than 2,500 EGP in Dining last month.',
+        NotificationCategory.BUDGET,
+        { screen: 'BudgetOverview', categoryId: categories.dining.id },
+      ),
+      new NotificationHistory(
+        user,
+        'New Feature: Voice Tracking',
+        'Try adding a transaction using your voice!',
+        NotificationCategory.SYSTEM,
+        { screen: 'Voice' },
+      ),
     ];
 
     history.forEach((h) => {

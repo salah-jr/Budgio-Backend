@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Patch, Query, Param, Body } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Query,
+  Param,
+  Body,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -15,7 +23,7 @@ import { User } from '../entities/user.entity';
 @ApiBearerAuth()
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reportsService: ReportsService) { }
+  constructor(private readonly reportsService: ReportsService) {}
 
   @Post('generate')
   @ApiOperation({ summary: 'Generate monthly report with AI insights' })

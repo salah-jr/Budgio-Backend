@@ -1,8 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { EntityManager } from '@mikro-orm/core';
 import { NotificationsQueueService } from './notifications.queue.service';
-import { NotificationPreferenceService } from './notification-preference.service';
 
 @Injectable()
 export class NotificationScheduler {

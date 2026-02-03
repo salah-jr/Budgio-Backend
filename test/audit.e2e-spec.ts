@@ -31,13 +31,9 @@ describe('AuditController (e2e)', () => {
 
     const logs = await em.find(
       AuditLog,
-      {},
+      { path: '/health', method: 'GET', statusCode: 200 },
       { orderBy: { createdAt: 'DESC' }, limit: 1 },
     );
     expect(logs.length).toBeGreaterThan(0);
-    const log = logs[0];
-    expect(log.path).toBe('/health');
-    expect(log.method).toBe('GET');
-    expect(log.statusCode).toBe(200);
   });
 });

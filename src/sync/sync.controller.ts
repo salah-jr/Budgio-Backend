@@ -6,17 +6,21 @@ import { User } from '../entities/user.entity';
 import { SyncService } from './sync.service';
 import { SyncPullDto } from './dto/sync-pull.dto';
 import { SyncPushDto } from './dto/sync-push.dto';
+import { SyncPullResponse, SyncPushResult } from './sync.types';
 
 @ApiTags('sync')
 @Controller('sync')
 @UseGuards(AuthGuard)
 @ApiBearerAuth()
 export class SyncController {
-  constructor(private readonly syncService: SyncService) { }
+  constructor(private readonly syncService: SyncService) {}
 
   @Get('pull')
   @ApiOperation({ summary: 'Pull server changes since lastPulledAt timestamp' })
-  async pull(@Query() query: SyncPullDto, @GetUser() user: User) {
+  async pull(
+    @Query() query: SyncPullDto,
+    @GetUser() user: User,
+  ): Promise<SyncPullResponse> {
     const lastPulledAt = query.lastPulledAt
       ? new Date(query.lastPulledAt)
       : null;
@@ -27,7 +31,10 @@ export class SyncController {
   @ApiOperation({
     summary: 'Push local changes to server with conflict resolution',
   })
-  async push(@Body() body: SyncPushDto, @GetUser() user: User) {
+  async push(
+    @Body() body: SyncPushDto,
+    @GetUser() user: User,
+  ): Promise<{ results: SyncPushResult[] }> {
     return this.syncService.pushChanges(user, body);
   }
 

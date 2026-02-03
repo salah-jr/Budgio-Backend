@@ -13,6 +13,7 @@ import { User } from '../entities/user.entity';
 import { Category } from '../entities/category.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationPreferenceService } from '../notifications/notification-preference.service';
+import { NotificationCategory } from '../entities/notification-history.entity';
 
 @Injectable()
 export class BudgetsService {
@@ -116,7 +117,7 @@ export class BudgetsService {
           userId,
           'Budget Alert',
           `You've used ${percentage.toFixed(0)}% of your ${budget.category.name} budget`,
-          'budget' as any,
+          NotificationCategory.BUDGET,
           {
             type: 'budget',
             budgetId: budget.id,
@@ -138,7 +139,7 @@ export class BudgetsService {
           userId,
           'Budget Exceeded',
           `You've exceeded your ${budget.category.name} budget by ${(percentage - 100).toFixed(0)}%`,
-          'budget' as any,
+          NotificationCategory.BUDGET,
           {
             type: 'budget',
             budgetId: budget.id,

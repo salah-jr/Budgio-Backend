@@ -19,7 +19,11 @@ import type { Response } from 'express';
 import { AiAdvisorService } from './ai-advisor.service';
 import { GetUser } from '../auth/get-user.decorator';
 import { User } from '../entities/user.entity';
-import { GetAdviceDto, ChatMessageDto, ProcessSmsDto } from './dto/create-ai-advisor.dto';
+import {
+  GetAdviceDto,
+  ChatMessageDto,
+  ProcessSmsDto,
+} from './dto/create-ai-advisor.dto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Category } from '../entities/category.entity';
 
@@ -37,16 +41,23 @@ export class AiAdvisorController {
   @ApiResponse({ status: 200, description: 'Extracted transaction details' })
   async processSms(@GetUser() user: User, @Body() dto: ProcessSmsDto) {
     try {
-      const categories = await this.em.find(Category, { user: { id: user.id } });
-      const mappedCategories = categories.map((c) => ({ id: c.id, name: c.name }));
-      
+      const categories = await this.em.find(Category, {
+        user: { id: user.id },
+      });
+      const mappedCategories = categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+      }));
+
       return await this.aiAdvisorService.processSms(
         dto.text,
         user.defaultCurrency,
         mappedCategories,
       );
-    } catch (error: any) {
-      throw new BadRequestException(error.message || 'Failed to process SMS');
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to process SMS';
+      throw new BadRequestException(message);
     }
   }
 
@@ -75,15 +86,21 @@ export class AiAdvisorController {
     try {
       const advice = await this.aiAdvisorService.getAdvice(dto.text);
       return { advice };
-    } catch (error: any) {
-      const errorMessage = error.message || 'Failed to get AI advice';
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to get AI advice';
+
+      const errObj = error as Record<string, unknown>;
+      const errorCode = errObj.code;
+      const errorStatus = errObj.status;
 
       if (
-        error.code === 429 ||
-        error.status === 429 ||
-        errorMessage.toLowerCase().includes('quota') ||
-        errorMessage.toLowerCase().includes('resource_exhausted') ||
-        errorMessage.toLowerCase().includes('rate limit')
+        errorCode === 429 ||
+        errorStatus === 429 ||
+        (typeof errorMessage === 'string' &&
+          (errorMessage.toLowerCase().includes('quota') ||
+            errorMessage.toLowerCase().includes('resource_exhausted') ||
+            errorMessage.toLowerCase().includes('rate limit')))
       ) {
         throw new BadRequestException(
           'AI service quota exceeded. Please try again later or contact support.',
@@ -91,8 +108,9 @@ export class AiAdvisorController {
       }
 
       if (
-        errorMessage.toLowerCase().includes('api key') ||
-        errorMessage.toLowerCase().includes('authentication')
+        typeof errorMessage === 'string' &&
+        (errorMessage.toLowerCase().includes('api key') ||
+          errorMessage.toLowerCase().includes('authentication'))
       ) {
         throw new BadRequestException(
           'AI service configuration error. Please contact support.',
@@ -158,24 +176,33 @@ export class AiAdvisorController {
 
       res.write('data: [DONE]\n\n');
       res.end();
-    } catch (error: any) {
-      const errorMessage = error.message || 'Failed to generate chat response';
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'Failed to generate chat response';
+
+      const errObj = error as Record<string, unknown>;
+      const errorCode = errObj.code;
+      const errorStatus = errObj.status;
 
       let userFriendlyMessage =
         'Failed to generate response. Please try again.';
 
       if (
-        error.code === 429 ||
-        error.status === 429 ||
-        errorMessage.toLowerCase().includes('quota') ||
-        errorMessage.toLowerCase().includes('resource_exhausted') ||
-        errorMessage.toLowerCase().includes('rate limit')
+        errorCode === 429 ||
+        errorStatus === 429 ||
+        (typeof errorMessage === 'string' &&
+          (errorMessage.toLowerCase().includes('quota') ||
+            errorMessage.toLowerCase().includes('resource_exhausted') ||
+            errorMessage.toLowerCase().includes('rate limit')))
       ) {
         userFriendlyMessage =
           'AI service quota exceeded. Please try again later or contact support.';
       } else if (
-        errorMessage.toLowerCase().includes('api key') ||
-        errorMessage.toLowerCase().includes('authentication')
+        typeof errorMessage === 'string' &&
+        (errorMessage.toLowerCase().includes('api key') ||
+          errorMessage.toLowerCase().includes('authentication'))
       ) {
         userFriendlyMessage =
           'AI service configuration error. Please contact support.';

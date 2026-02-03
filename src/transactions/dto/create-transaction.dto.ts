@@ -105,5 +105,5 @@ export class CreateTransactionDto {
   })
   @IsObject()
   @IsOptional()
-  metadata?: any;
+  metadata?: Record<string, unknown>;
 }

@@ -32,8 +32,10 @@ export class MailService {
       await em.persistAndFlush(log);
       this.logger.log(`Email sent to ${email}`);
     } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(`Failed to send email to ${email}`, error);
-      const log = new EmailLog(email, subject, 'FAILED', error.message);
+      const log = new EmailLog(email, subject, 'FAILED', errorMessage);
       const em = this.em.fork();
       await em.persistAndFlush(log);
       throw error;
@@ -59,11 +61,13 @@ export class MailService {
       await em.persistAndFlush(log);
       this.logger.log(`Password reset email sent to ${email}`);
     } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(
         `Failed to send password reset email to ${email}`,
         error,
       );
-      const log = new EmailLog(email, subject, 'FAILED', error.message);
+      const log = new EmailLog(email, subject, 'FAILED', errorMessage);
       const em = this.em.fork();
       await em.persistAndFlush(log);
       throw error;

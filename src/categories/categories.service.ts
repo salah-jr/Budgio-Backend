@@ -49,11 +49,12 @@ export class CategoriesService {
     if (displayOrder === undefined || displayOrder === null) {
       const existingCategories = await this.categoryRepository.find(
         { user, deletedAt: null },
-        { orderBy: { displayOrder: 'DESC' }, limit: 1 }
+        { orderBy: { displayOrder: 'DESC' }, limit: 1 },
       );
-      displayOrder = existingCategories.length > 0
-        ? existingCategories[0].displayOrder + 1
-        : 0;
+      displayOrder =
+        existingCategories.length > 0
+          ? existingCategories[0].displayOrder + 1
+          : 0;
     }
 
     const category = new Category(

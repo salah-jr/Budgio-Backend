@@ -4,7 +4,7 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
-import { EntityManager } from '@mikro-orm/core';
+import { EntityManager, FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { FileMetadata, FileCategory } from '../entities/file-metadata.entity';
 import { User } from '../entities/user.entity';
 import { MinioService } from './minio.service';
@@ -126,13 +126,13 @@ export class FileService {
     user: User,
     category?: FileCategory,
   ): Promise<FileMetadata[]> {
-    const where: any = { user: user.id };
+    const where: FilterQuery<FileMetadata> = { user: user.id };
     if (category) {
       where.category = category;
     }
 
     return this.em.find(FileMetadata, where, {
-      orderBy: { createdAt: 'DESC' },
+      orderBy: { createdAt: QueryOrder.DESC },
     });
   }
 

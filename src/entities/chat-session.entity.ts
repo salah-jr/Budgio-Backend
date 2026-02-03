@@ -5,6 +5,7 @@ import {
   OneToMany,
   Collection,
   Index,
+  types,
 } from '@mikro-orm/core';
 import { BaseEntity } from './base.entity';
 import { User } from './user.entity';
@@ -18,6 +19,9 @@ export class ChatSession extends BaseEntity {
 
   @Property({ default: 'New Chat' })
   title: string;
+
+  @Property({ type: types.datetime, nullable: true })
+  deletedAt?: Date;
 
   @OneToMany(() => ChatMessage, (message) => message.session)
   messages = new Collection<ChatMessage>(this);

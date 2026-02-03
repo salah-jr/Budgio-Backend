@@ -14,6 +14,20 @@ import { ChatSession } from '../entities/chat-session.entity';
 import { ChatMessage, ChatRole } from '../entities/chat-message.entity';
 import { User } from '../entities/user.entity';
 
+export interface ProcessedTransactionData {
+  type: 'expense' | 'income';
+  title: string;
+  amount: number;
+  currency: string;
+  categoryId?: string;
+  date: string;
+  description?: string;
+  merchantName?: string;
+  items?: Array<{ name: string; price: number }>;
+  error?: string;
+  [key: string]: unknown;
+}
+
 @Injectable()
 export class AiAdvisorService {
   private ai: GoogleGenAI;
@@ -82,7 +96,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     mimeType: string,
     currency: string = 'USD',
     categories: Array<{ id: string; name: string }> = [],
-  ): Promise<any> {
+  ): Promise<ProcessedTransactionData> {
     const categoriesList = categories.length
       ? `Available categories (return the ID): ${categories.map((c) => `${c.id}: ${c.name}`).join(', ')}. Try to match the items to one of these category IDs.`
       : '';
@@ -125,7 +139,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
       ],
     });
 
-    return this.parseJsonResponse(response.text);
+    return this.parseJsonResponse(response.text) as ProcessedTransactionData;
   }
 
   async processAudio(
@@ -133,7 +147,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
     mimeType: string,
     currency: string = 'USD',
     categories: Array<{ id: string; name: string }> = [],
-  ): Promise<any> {
+  ): Promise<ProcessedTransactionData> {
     const categoriesList = categories.length
       ? `Available categories (return the ID): ${categories.map((c) => `${c.id}: ${c.name}`).join(', ')}. Try to match the transaction to one of these category IDs.`
       : '';
@@ -179,14 +193,14 @@ Risk Disclaimer: Always remind users that this is general advice and they should
       ],
     });
 
-    return this.parseJsonResponse(response.text);
+    return this.parseJsonResponse(response.text) as ProcessedTransactionData;
   }
 
   async processSms(
     text: string,
     currency: string = 'USD',
     categories: Array<{ id: string; name: string }> = [],
-  ): Promise<any> {
+  ): Promise<ProcessedTransactionData> {
     const categoriesList = categories.length
       ? `Available categories (return the ID): ${categories.map((c) => `${c.id}: ${c.name}`).join(', ')}. Try to match the transaction to one of these category IDs.`
       : '';
@@ -224,7 +238,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
       ],
     });
 
-    return this.parseJsonResponse(response.text);
+    return this.parseJsonResponse(response.text) as ProcessedTransactionData;
   }
 
   async chat(
@@ -353,7 +367,7 @@ Risk Disclaimer: Always remind users that this is general advice and they should
   async saveAiResponse(sessionId: string, content: string) {
     const session = await this.chatSessionRepository.findOne(sessionId);
     if (session) {
-      const message = new ChatMessage(session, ChatRole.MODEL, content);
+      const message = new ChatMessage(session, ChatRole.ASSISTANT, content);
       await this.em.persistAndFlush(message);
     }
   }

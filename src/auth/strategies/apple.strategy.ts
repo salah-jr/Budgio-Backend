@@ -4,6 +4,7 @@ import { Strategy } from 'passport-apple';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from '../auth.service';
 import { AuthProvider } from '../../entities/user.entity';
+import { Request } from 'express';
 
 interface AppleProfile {
   id: string;
@@ -32,7 +33,7 @@ export class AppleStrategy extends PassportStrategy(Strategy, 'apple') {
   }
 
   async validate(
-    req: any,
+    req: Request,
     accessToken: string,
     refreshToken: string,
     profile: AppleProfile,
@@ -49,8 +50,8 @@ export class AppleStrategy extends PassportStrategy(Strategy, 'apple') {
       : email;
 
     try {
-      const ipAddress = req.ip || req.connection?.remoteAddress || '0.0.0.0';
-      const userAgent = req.headers?.['user-agent'];
+      const ipAddress = req.ip || req.socket.remoteAddress || '0.0.0.0';
+      const userAgent = req.headers['user-agent'];
 
       const result = await this.authService.validateOAuthUser(
         AuthProvider.APPLE,

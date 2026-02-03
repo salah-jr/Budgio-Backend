@@ -5,7 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  Request,
+  Request as NestRequest,
   UseGuards,
   Res,
 } from '@nestjs/common';
@@ -15,7 +15,7 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { AuthGuard as PassportAuthGuard } from '@nestjs/passport';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { User } from '../entities/user.entity';
 import {
   ApiBearerAuth,
@@ -26,7 +26,7 @@ import {
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 
-interface AuthenticatedRequest extends Request {
+export interface AuthenticatedRequest extends Request {
   user: User & { access_token: string };
 }
 
@@ -42,8 +42,8 @@ export class AuthController {
   @ApiResponse({ status: 201, description: 'User successfully registered' })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiResponse({ status: 409, description: 'Email already exists' })
-  register(@Body() registerDto: RegisterDto, @Request() req: any) {
-    const ipAddress = req.ip || req.connection.remoteAddress || '0.0.0.0';
+  register(@Body() registerDto: RegisterDto, @NestRequest() req: Request) {
+    const ipAddress = req.ip || req.socket.remoteAddress || '0.0.0.0';
     const userAgent = req.headers['user-agent'];
     return this.authService.register(registerDto, ipAddress, userAgent);
   }
@@ -54,8 +54,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Login with email and password' })
   @ApiResponse({ status: 200, description: 'User successfully logged in' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
-  login(@Body() loginDto: LoginDto, @Request() req: any) {
-    const ipAddress = req.ip || req.connection.remoteAddress || '0.0.0.0';
+  login(@Body() loginDto: LoginDto, @NestRequest() req: Request) {
+    const ipAddress = req.ip || req.socket.remoteAddress || '0.0.0.0';
     const userAgent = req.headers['user-agent'];
     return this.authService.login(loginDto, ipAddress, userAgent);
   }
@@ -68,7 +68,7 @@ export class AuthController {
     description: 'User profile retrieved successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getProfile(@Request() req: AuthenticatedRequest) {
+  getProfile(@NestRequest() req: AuthenticatedRequest) {
     return this.authService.getUserByEmail(req.user.email);
   }
 
@@ -78,8 +78,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Logout current user' })
   @ApiResponse({ status: 200, description: 'User successfully logged out' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async logout(@Request() req: any) {
-    const token = req?.headers?.authorization?.split(' ')[1];
+  async logout(@NestRequest() req: Request) {
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.split(' ')[1];
     if (token) {
       await this.authService.revokeSessionByToken(token);
     }
@@ -99,7 +100,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Google OAuth callback' })
   @ApiResponse({ status: 302, description: 'Redirects to frontend with token' })
   @ApiResponse({ status: 401, description: 'Authentication failed' })
-  googleCallback(@Request() req: AuthenticatedRequest, @Res() res: Response) {
+  googleCallback(
+    @NestRequest() req: AuthenticatedRequest,
+    @Res() res: Response,
+  ) {
     const { access_token } = req.user;
     return res.redirect(
       `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${access_token}`,
@@ -119,7 +123,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Apple OAuth callback' })
   @ApiResponse({ status: 302, description: 'Redirects to frontend with token' })
   @ApiResponse({ status: 401, description: 'Authentication failed' })
-  appleCallback(@Request() req: AuthenticatedRequest, @Res() res: Response) {
+  appleCallback(
+    @NestRequest() req: AuthenticatedRequest,
+    @Res() res: Response,
+  ) {
     const { access_token } = req.user;
     return res.redirect(
       `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${access_token}`,

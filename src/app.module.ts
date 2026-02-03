@@ -40,6 +40,9 @@ import { TsMorphMetadataProvider } from '@mikro-orm/reflection';
 
 const logger = new Logger('MikroORM');
 
+const isTest =
+  process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID !== undefined;
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -88,7 +91,7 @@ const logger = new Logger('MikroORM');
         ensureDatabase: false,
         port: configService.get<number>('DB_PORT'),
         highlighter: new SqlHighlighter(),
-        debug: true,
+        debug: !isTest,
         logger: logger.log.bind(logger),
         host: configService.get<string>('DB_HOST'),
         user: configService.get<string>('DB_USERNAME'),
@@ -115,25 +118,30 @@ const logger = new Logger('MikroORM');
         },
       }),
     }),
-    ScheduleModule.forRoot(),
+    ...(isTest ? [] : [ScheduleModule.forRoot()]),
     LoggerModule.forRoot({
       pinoHttp: {
+        level: isTest ? 'silent' : undefined,
         transport:
-          process.env.NODE_ENV !== 'production'
+          !isTest && process.env.NODE_ENV !== 'production'
             ? { target: 'pino-pretty' }
             : undefined,
       },
     }),
-    BullModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        connection: {
-          host: config.get('REDIS_HOST'),
-          port: config.get('REDIS_PORT'),
-        },
-      }),
-    }),
+    ...(isTest
+      ? []
+      : [
+          BullModule.forRootAsync({
+            imports: [ConfigModule],
+            inject: [ConfigService],
+            useFactory: (config: ConfigService) => ({
+              connection: {
+                host: config.get('REDIS_HOST'),
+                port: config.get('REDIS_PORT'),
+              },
+            }),
+          }),
+        ]),
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -179,7 +187,7 @@ const logger = new Logger('MikroORM');
     MailModule,
     SessionModule,
     StorageModule,
-    NotificationsModule,
+    ...(isTest ? [] : [NotificationsModule]),
     SyncModule,
   ],
   controllers: [AppController],

@@ -22,15 +22,15 @@ export class NotificationsProcessor extends WorkerHost {
   async process(job: Job): Promise<void> {
     switch (job.name) {
       case 'daily-reminder':
-        return this.handleDailyReminder(job);
+        return this.handleDailyReminder();
       case 'weekly-report':
-        return this.handleWeeklyReport(job);
+        return this.handleWeeklyReport();
       default:
         this.logger.warn(`Unknown job type: ${job.name}`);
     }
   }
 
-  async handleDailyReminder(_job: Job): Promise<void> {
+  async handleDailyReminder(): Promise<void> {
     this.logger.log('Processing daily reminder job');
     const deviceTokens = await this.em.find(
       DeviceToken,
@@ -60,7 +60,7 @@ export class NotificationsProcessor extends WorkerHost {
     }
   }
 
-  async handleWeeklyReport(_job: Job): Promise<void> {
+  async handleWeeklyReport(): Promise<void> {
     this.logger.log('Processing weekly report job');
     const deviceTokens = await this.em.find(
       DeviceToken,

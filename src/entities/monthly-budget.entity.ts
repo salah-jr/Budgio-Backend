@@ -29,6 +29,9 @@ export class MonthlyBudget extends BaseEntity {
   @Property({ type: types.decimal, precision: 10, scale: 2, default: 0 })
   currentSpending: number = 0;
 
+  @Property({ type: types.datetime, nullable: true })
+  deletedAt?: Date;
+
   constructor(
     user: User,
     category: Category,
