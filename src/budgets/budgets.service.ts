@@ -109,7 +109,7 @@ export class BudgetsService {
 
     // Import dynamically to avoid circular deps at module load
     const { getBudgetNotification } = await import(
-      '../notifications/notification-content'
+      '../notifications/notification-content.js'
     );
 
     // Define thresholds to check (in order)
