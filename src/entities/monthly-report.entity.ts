@@ -52,6 +52,9 @@ export class MonthlyReport extends BaseEntity {
   @Property({ type: types.datetime, nullable: true })
   viewedAt?: Date;
 
+  @Property({ type: types.datetime, nullable: true })
+  deletedAt?: Date;
+
   @OneToMany(() => Insight, (insight) => insight.monthlyReport)
   insights = new Collection<Insight>(this);
 

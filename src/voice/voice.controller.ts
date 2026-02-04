@@ -48,7 +48,10 @@ export class VoiceController {
     status: 402,
     description: 'Voice command limit reached for current plan',
   })
-  async processVoiceCommand(@UploadedFile() file: any, @GetUser() user: User) {
+  async processVoiceCommand(
+    @UploadedFile() file: Express.Multer.File,
+    @GetUser() user: User,
+  ) {
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
@@ -79,9 +82,8 @@ export class VoiceController {
       }
 
       if (parsedData.categoryId) {
-        const categoryExists = categories.some(
-          (cat) => cat.id === parsedData.categoryId,
-        );
+        const categoryId = parsedData.categoryId;
+        const categoryExists = categories.some((cat) => cat.id === categoryId);
         if (!categoryExists) {
           const defaultCategory = categories.find((cat) => cat.isDefault);
           if (defaultCategory) {
@@ -98,15 +100,23 @@ export class VoiceController {
       await this.subscriptionsService.incrementUsage(user.id, 'voice');
 
       return parsedData;
-    } catch (error: any) {
-      const errorMessage = error.message || 'Failed to process voice command';
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'Failed to process voice command';
+
+      const errObj = error as Record<string, unknown>;
+      const errorCode = errObj.code;
+      const errorStatus = errObj.status;
 
       if (
-        error.code === 429 ||
-        error.status === 429 ||
-        errorMessage.toLowerCase().includes('quota') ||
-        errorMessage.toLowerCase().includes('resource_exhausted') ||
-        errorMessage.toLowerCase().includes('rate limit')
+        errorCode === 429 ||
+        errorStatus === 429 ||
+        (typeof errorMessage === 'string' &&
+          (errorMessage.toLowerCase().includes('quota') ||
+            errorMessage.toLowerCase().includes('resource_exhausted') ||
+            errorMessage.toLowerCase().includes('rate limit')))
       ) {
         throw new BadRequestException(
           'AI service quota exceeded. Please try again later or contact support.',
@@ -114,8 +124,9 @@ export class VoiceController {
       }
 
       if (
-        errorMessage.toLowerCase().includes('api key') ||
-        errorMessage.toLowerCase().includes('authentication')
+        typeof errorMessage === 'string' &&
+        (errorMessage.toLowerCase().includes('api key') ||
+          errorMessage.toLowerCase().includes('authentication'))
       ) {
         throw new BadRequestException(
           'AI service configuration error. Please contact support.',

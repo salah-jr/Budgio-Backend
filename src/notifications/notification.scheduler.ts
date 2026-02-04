@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { NotificationsQueueService } from './notifications.queue.service.js';
+import { NotificationsQueueService } from './notifications.queue.service';
 
 @Injectable()
 export class NotificationScheduler {
@@ -8,7 +8,7 @@ export class NotificationScheduler {
 
   constructor(
     private readonly notificationsQueue: NotificationsQueueService,
-  ) { }
+  ) {}
 
   /**
    * Daily reminders at 7 PM (19:00) server time

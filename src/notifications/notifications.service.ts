@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Expo, ExpoPushMessage } from 'expo-server-sdk';
-import { EntityManager } from '@mikro-orm/core';
+import { EntityManager, FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { DeviceToken } from '../entities/device-token.entity';
 import { User } from '../entities/user.entity';
 import { DevicePlatform } from '../entities/device-token.entity';
@@ -115,7 +115,7 @@ export class NotificationsService {
         ? Math.max(query.offset, 0)
         : 0;
 
-    const where: Record<string, any> = { user: userId };
+    const where: FilterQuery<NotificationHistory> = { user: userId };
     if (query.unreadOnly) {
       where.read = false;
     }
@@ -124,7 +124,7 @@ export class NotificationsService {
       NotificationHistory,
       where,
       {
-        orderBy: { createdAt: 'DESC' } as any,
+        orderBy: { createdAt: QueryOrder.DESC },
         limit,
         offset,
       },
@@ -213,10 +213,10 @@ export class NotificationsService {
 
     const messages: ExpoPushMessage[] = tokens.map((token) => ({
       to: token,
-      sound: sound as any,
+      sound: sound === 'default' ? 'default' : null,
       title,
       body,
-      data,
+      data: data as Record<string, any>,
       badge,
     }));
 
@@ -245,10 +245,10 @@ export class NotificationsService {
       for (const token of tokens) {
         messages.push({
           to: token,
-          sound: (notification.sound || 'default') as any,
+          sound: notification.sound === 'default' ? 'default' : null,
           title: notification.title,
           body: notification.body,
-          data: notification.data,
+          data: notification.data as Record<string, any>,
           badge: notification.badge,
         });
       }

@@ -26,6 +26,8 @@ import { FileService } from './file.service';
 import { UploadFileDto } from './dto/upload-file.dto';
 import { FileCategory } from '../entities/file-metadata.entity';
 import type { Response } from 'express';
+import { GetUser } from '../auth/get-user.decorator';
+import { User } from '../entities/user.entity';
 
 @Controller('files')
 @ApiTags('Files')
@@ -41,13 +43,12 @@ export class FileController {
   async uploadFile(
     @UploadedFile() file: Express.Multer.File,
     @Query() uploadFileDto: UploadFileDto,
-    @Request() req: any,
+    @GetUser() user: User,
   ) {
     if (!file) {
       throw new BadRequestException('No file provided');
     }
 
-    const user = req.user;
     const category = uploadFileDto.category || FileCategory.DOCUMENT;
 
     const fileMetadata = await this.fileService.uploadUserFile(
@@ -74,9 +75,8 @@ export class FileController {
   @ApiResponse({ status: 200, description: 'Returns list of files' })
   async listFiles(
     @Query('category') category: FileCategory,
-    @Request() req: any,
+    @GetUser() user: User,
   ) {
-    const user = req.user;
     const files = await this.fileService.getUserFiles(user, category);
 
     return files.map((file) => ({
@@ -93,8 +93,7 @@ export class FileController {
   @Get(':id')
   @ApiOperation({ summary: 'Get file metadata with presigned URL' })
   @ApiResponse({ status: 200, description: 'Returns file metadata' })
-  async getFile(@Param('id') id: string, @Request() req: any) {
-    const user = req.user;
+  async getFile(@Param('id') id: string, @GetUser() user: User) {
     const file = await this.fileService.getUserFile(user, id);
     const url = await this.fileService.getFileUrl(user, id);
 
@@ -115,10 +114,9 @@ export class FileController {
   @ApiResponse({ status: 200, description: 'File download' })
   async downloadFile(
     @Param('id') id: string,
-    @Request() req: any,
+    @GetUser() user: User,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const user = req.user;
     const { buffer, metadata } = await this.fileService.downloadFile(user, id);
 
     res.set({
@@ -133,8 +131,7 @@ export class FileController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete file' })
   @ApiResponse({ status: 204, description: 'File deleted successfully' })
-  async deleteFile(@Param('id') id: string, @Request() req: any) {
-    const user = req.user;
+  async deleteFile(@Param('id') id: string, @GetUser() user: User) {
     await this.fileService.deleteUserFile(user, id);
   }
 }

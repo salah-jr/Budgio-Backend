@@ -126,7 +126,9 @@ export class UsersService {
     return { user, url };
   }
 
-  async getCurrentUser(userId: string): Promise<any> {
+  async getCurrentUser(
+    userId: string,
+  ): Promise<User & { profileImage?: string; subscription: any }> {
     const user = await this.userRepository.findOneOrFail({ id: userId });
 
     let profileImage: string | undefined;

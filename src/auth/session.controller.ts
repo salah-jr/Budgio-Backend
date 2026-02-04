@@ -3,7 +3,7 @@ import {
   Get,
   Delete,
   Param,
-  Request,
+  Request as NestRequest,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -14,6 +14,12 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Request } from 'express';
+import { User } from '../entities/user.entity';
+
+interface AuthenticatedRequest extends Request {
+  user: User;
+}
 
 @ApiTags('Sessions')
 @ApiBearerAuth()
@@ -25,8 +31,8 @@ export class SessionController {
   @ApiOperation({ summary: 'Get all active sessions for current user' })
   @ApiResponse({ status: 200, description: 'Returns list of active sessions' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getSessions(@Request() req: any) {
-    const userId = req.user.sub;
+  async getSessions(@NestRequest() req: AuthenticatedRequest) {
+    const userId = req.user.id;
     return this.sessionService.getUserSessions(userId);
   }
 
@@ -36,8 +42,11 @@ export class SessionController {
   @ApiResponse({ status: 204, description: 'Session revoked successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Session not found' })
-  async revokeSession(@Param('id') sessionId: string, @Request() req: any) {
-    const userId = req.user.sub;
+  async revokeSession(
+    @Param('id') sessionId: string,
+    @NestRequest() req: AuthenticatedRequest,
+  ) {
+    const userId = req.user.id;
     await this.sessionService.revokeSession(sessionId, userId);
   }
 
@@ -49,9 +58,10 @@ export class SessionController {
     description: 'All other sessions revoked successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async revokeAllSessions(@Request() req: any) {
-    const userId = req.user.sub;
-    const currentToken = req.headers.authorization?.replace('Bearer ', '');
+  async revokeAllSessions(@NestRequest() req: AuthenticatedRequest) {
+    const userId = req.user.id;
+    const authHeader = req.headers.authorization;
+    const currentToken = authHeader?.replace('Bearer ', '');
     await this.sessionService.revokeAllSessions(userId, currentToken);
   }
 }

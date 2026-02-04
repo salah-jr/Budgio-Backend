@@ -38,7 +38,9 @@ export class UsersController {
     status: 200,
     description: 'User profile with subscription retrieved successfully',
   })
-  async getProfile(@GetUser() user: User) {
+  async getProfile(
+    @GetUser() user: User,
+  ): Promise<User & { profileImage?: string; subscription: any }> {
     return this.usersService.getCurrentUser(user.id);
   }
 
@@ -53,7 +55,7 @@ export class UsersController {
   async updateProfile(
     @GetUser() user: User,
     @Body() updateData: UpdateUserDto,
-  ) {
+  ): Promise<User> {
     const updatedUser = await this.usersService.update(user.id, updateData);
 
     return updatedUser;

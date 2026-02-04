@@ -4,7 +4,7 @@ import { ChatSession } from './chat-session.entity';
 
 export enum ChatRole {
   USER = 'user',
-  MODEL = 'model',
+  ASSISTANT = 'assistant',
 }
 
 @Entity({ tableName: 'chat_messages' })
@@ -17,6 +17,12 @@ export class ChatMessage extends BaseEntity {
 
   @Property({ type: types.text })
   content: string;
+
+  @Property({ type: types.integer, nullable: true })
+  tokensUsed?: number;
+
+  @Property({ type: types.datetime, nullable: true })
+  deletedAt?: Date;
 
   constructor(session: ChatSession, role: ChatRole, content: string) {
     super();

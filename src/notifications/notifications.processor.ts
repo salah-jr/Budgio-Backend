@@ -2,18 +2,18 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/core';
-import { NotificationsService } from './notifications.service.js';
-import { DeviceToken } from '../entities/device-token.entity.js';
-import { Transaction } from '../entities/transaction.entity.js';
-import { User } from '../entities/user.entity.js';
-import { NotificationPreferenceService } from './notification-preference.service.js';
-import { NotificationCategory } from '../entities/notification-history.entity.js';
+import { NotificationsService } from './notifications.service';
+import { DeviceToken } from '../entities/device-token.entity';
+import { Transaction } from '../entities/transaction.entity';
+import { User } from '../entities/user.entity';
+import { NotificationPreferenceService } from './notification-preference.service';
+import { NotificationCategory } from '../entities/notification-history.entity';
 import {
   getDailyReminder,
   getNoSpendingNotification,
   getMonthlyReportNotification,
   type SupportedLanguage,
-} from './notification-content.js';
+} from './notification-content';
 
 @Processor('notifications')
 @Injectable()

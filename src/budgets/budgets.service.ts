@@ -13,6 +13,7 @@ import { User } from '../entities/user.entity';
 import { Category } from '../entities/category.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationPreferenceService } from '../notifications/notification-preference.service';
+import { NotificationCategory } from '../entities/notification-history.entity';
 
 @Injectable()
 export class BudgetsService {
@@ -22,7 +23,7 @@ export class BudgetsService {
     private readonly budgetRepository: EntityRepository<MonthlyBudget>,
     private readonly notificationsService: NotificationsService,
     private readonly preferenceService: NotificationPreferenceService,
-  ) { }
+  ) {}
 
   async create(
     createMonthlyBudgetDto: CreateMonthlyBudgetDto,
@@ -108,7 +109,7 @@ export class BudgetsService {
 
     // Import dynamically to avoid circular deps at module load
     const { getBudgetNotification } = await import(
-      '../notifications/notification-content.js'
+      '../notifications/notification-content'
     );
 
     // Define thresholds to check (in order)
@@ -133,7 +134,7 @@ export class BudgetsService {
             userId,
             content.title,
             content.body,
-            'budget' as any,
+            NotificationCategory.BUDGET,
             {
               type: 'budget',
               budgetId: budget.id,
@@ -157,4 +158,3 @@ export class BudgetsService {
     }
   }
 }
-

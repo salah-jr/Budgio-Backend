@@ -88,7 +88,7 @@ export class MinioService implements OnModuleInit {
       const chunks: Buffer[] = [];
 
       return new Promise((resolve, reject) => {
-        dataStream.on('data', (chunk) => chunks.push(chunk));
+        dataStream.on('data', (chunk: Buffer) => chunks.push(chunk));
         dataStream.on('end', () => resolve(Buffer.concat(chunks)));
         dataStream.on('error', reject);
       });

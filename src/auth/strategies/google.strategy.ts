@@ -4,6 +4,7 @@ import { Strategy } from 'passport-google-oauth20';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from '../auth.service';
 import { AuthProvider } from '../../entities/user.entity';
+import { Request } from 'express';
 
 interface GoogleProfile {
   id: string;
@@ -28,7 +29,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   }
 
   async validate(
-    req: any,
+    req: Request,
     accessToken: string,
     refreshToken: string,
     profile: GoogleProfile,
@@ -43,8 +44,8 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     }
 
     try {
-      const ipAddress = req.ip || req.connection?.remoteAddress || '0.0.0.0';
-      const userAgent = req.headers?.['user-agent'];
+      const ipAddress = req.ip || req.socket.remoteAddress || '0.0.0.0';
+      const userAgent = req.headers['user-agent'];
 
       const result = await this.authService.validateOAuthUser(
         AuthProvider.GOOGLE,

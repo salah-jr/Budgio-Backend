@@ -32,6 +32,9 @@ export class MonthlyBudget extends BaseEntity {
   @Property({ default: 0 })
   lastNotifiedThreshold: number = 0;
 
+  @Property({ type: types.datetime, nullable: true })
+  deletedAt?: Date;
+
   constructor(
     user: User,
     category: Category,

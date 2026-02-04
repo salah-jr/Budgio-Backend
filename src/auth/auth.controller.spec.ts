@@ -1,11 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuthController } from './auth.controller';
+import { AuthController, AuthenticatedRequest } from './auth.controller';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { AuthGuard } from './auth.guard';
 import { JwtService } from '@nestjs/jwt';
 import { AuthProvider, User } from '../entities/user.entity';
+import { Request } from 'express';
 
 jest.mock('uuid', () => ({ v4: () => 'mock-uuid' }));
 
@@ -67,9 +68,9 @@ describe('AuthController', () => {
 
       const response: typeof result = await controller.register(registerDto, {
         ip: '127.0.0.1',
-        connection: { remoteAddress: '127.0.0.1' },
+        socket: { remoteAddress: '127.0.0.1' },
         headers: { 'user-agent': 'jest' },
-      });
+      } as unknown as Request);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(authService.register).toHaveBeenCalledWith(
@@ -103,9 +104,9 @@ describe('AuthController', () => {
 
       const response: typeof result = await controller.login(loginDto, {
         ip: '127.0.0.1',
-        connection: { remoteAddress: '127.0.0.1' },
+        socket: { remoteAddress: '127.0.0.1' },
         headers: { 'user-agent': 'jest' },
-      });
+      } as unknown as Request);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(authService.login).toHaveBeenCalledWith(
@@ -119,10 +120,12 @@ describe('AuthController', () => {
 
   describe('getProfile', () => {
     it('should return the user profile', () => {
-      const req = { user: { email: 'test@example.com' } };
+      const req = {
+        user: { email: 'test@example.com' },
+      } as unknown as AuthenticatedRequest;
       const expected = { id: '1' };
       mockAuthService.getUserByEmail.mockReturnValue(expected);
-      const response = controller.getProfile(req as any);
+      const response = controller.getProfile(req);
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(authService.getUserByEmail).toHaveBeenCalledWith(
         'test@example.com',
@@ -136,7 +139,7 @@ describe('AuthController', () => {
       mockAuthService.revokeSessionByToken.mockResolvedValue(undefined);
       const response = await controller.logout({
         headers: { authorization: 'Bearer test_token' },
-      } as any);
+      } as unknown as Request);
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(authService.revokeSessionByToken).toHaveBeenCalledWith(
         'test_token',

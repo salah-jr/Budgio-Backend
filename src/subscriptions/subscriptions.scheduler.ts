@@ -63,8 +63,10 @@ export class SubscriptionsScheduler {
         try {
           await this.subscriptionsService.renewSubscription(sub);
         } catch (error) {
+          const errorMessage =
+            error instanceof Error ? error.message : 'Unknown error';
           this.logger.error(
-            `Failed to renew subscription for user ${sub.user.email}: ${error.message}`,
+            `Failed to renew subscription for user ${sub.user.email}: ${errorMessage}`,
           );
         }
       } else {

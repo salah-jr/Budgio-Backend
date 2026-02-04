@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EntityManager } from '@mikro-orm/core';
+import { EntityManager, FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { Transaction, TransactionType } from '../entities/transaction.entity';
@@ -102,15 +102,15 @@ export class TransactionsService {
       search?: string;
       categoryId?: string;
     },
-  ) {
-    const where: any = { user: { id: userId } };
+  ): Promise<Transaction[]> {
+    const where: FilterQuery<Transaction> = { user: { id: userId } };
 
     if (options?.startDate) {
-      where.date = { ...where.date, $gte: options.startDate };
+      where.date = { ...(where.date as object), $gte: options.startDate };
     }
 
     if (options?.endDate) {
-      where.date = { ...where.date, $lte: options.endDate };
+      where.date = { ...(where.date as object), $lte: options.endDate };
     }
 
     if (options?.type) {
@@ -118,10 +118,11 @@ export class TransactionsService {
     }
 
     if (options?.search) {
+      const searchPattern = `%${options.search}%`;
       where.$or = [
-        { title: { $ilike: `%${options.search}%` } },
-        { description: { $ilike: `%${options.search}%` } },
-      ];
+        { title: { $ilike: searchPattern } },
+        { description: { $ilike: searchPattern } },
+      ] as FilterQuery<Transaction>[];
     }
 
     if (options?.categoryId) {
@@ -129,7 +130,7 @@ export class TransactionsService {
     }
 
     return this.transactionRepository.find(where, {
-      orderBy: { date: 'DESC' },
+      orderBy: { date: QueryOrder.DESC },
       limit: options?.limit,
       populate: ['category'],
     });

@@ -23,6 +23,7 @@ import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { SendTestNotificationDto } from './dto/send-test-notification.dto';
 import { GetUser } from '../auth/get-user.decorator';
 import { User } from '../entities/user.entity';
+import { NotificationCategory } from '../entities/notification-history.entity';
 
 @Controller('notifications')
 @ApiTags('Notifications')
@@ -157,7 +158,7 @@ export class NotificationsController {
       user.id,
       dto.title,
       dto.body,
-      'marketing' as any,
+      NotificationCategory.MARKETING,
       dto.data,
     );
 

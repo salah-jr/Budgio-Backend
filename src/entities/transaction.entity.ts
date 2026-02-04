@@ -29,7 +29,7 @@ export enum TransactionSource {
 @Entity({ tableName: 'transactions' })
 @Filter({
   name: 'user',
-  cond: (args) => ({ user: { id: args.userId } }),
+  cond: (args: { userId: string }) => ({ user: { id: args.userId } }),
 })
 @Index({ properties: ['user', 'date'] })
 @Index({ properties: ['user', 'createdAt'] })
@@ -71,6 +71,9 @@ export class Transaction extends BaseEntity {
 
   @Property({ type: types.json, nullable: true })
   metadata: object | null = null;
+
+  @Property({ type: types.datetime, nullable: true })
+  deletedAt?: Date;
 
   constructor(
     user: User,

@@ -49,7 +49,10 @@ export class ReceiptsController {
     status: 402,
     description: 'OCR limit reached for current plan',
   })
-  async scanReceipt(@UploadedFile() file: any, @GetUser() user: User) {
+  async scanReceipt(
+    @UploadedFile() file: Express.Multer.File,
+    @GetUser() user: User,
+  ) {
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
@@ -93,9 +96,8 @@ export class ReceiptsController {
 
       // Validate category ID exists, otherwise use default
       if (parsedData.categoryId) {
-        const categoryExists = categories.some(
-          (cat) => cat.id === parsedData.categoryId,
-        );
+        const categoryId = parsedData.categoryId;
+        const categoryExists = categories.some((cat) => cat.id === categoryId);
         if (!categoryExists) {
           const defaultCategory = categories.find((cat) => cat.isDefault);
           if (defaultCategory) {
@@ -112,20 +114,25 @@ export class ReceiptsController {
 
       await this.em.flush();
       return { receipt, parsedData };
-    } catch (error: any) {
+    } catch (error) {
       receipt.status = ReceiptStatus.FAILED;
       await this.em.flush();
 
-      // Handle specific AI errors
-      const errorMessage = error.message || 'Failed to process receipt';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to process receipt';
+
+      const errObj = error as Record<string, unknown>;
+      const errorCode = errObj.code;
+      const errorStatus = errObj.status;
 
       // Check for quota/rate limit errors
       if (
-        error.code === 429 ||
-        error.status === 429 ||
-        errorMessage.toLowerCase().includes('quota') ||
-        errorMessage.toLowerCase().includes('resource_exhausted') ||
-        errorMessage.toLowerCase().includes('rate limit')
+        errorCode === 429 ||
+        errorStatus === 429 ||
+        (typeof errorMessage === 'string' &&
+          (errorMessage.toLowerCase().includes('quota') ||
+            errorMessage.toLowerCase().includes('resource_exhausted') ||
+            errorMessage.toLowerCase().includes('rate limit')))
       ) {
         throw new BadRequestException(
           'AI service quota exceeded. Please try again later or contact support.',
@@ -134,8 +141,9 @@ export class ReceiptsController {
 
       // Check for other AI service errors
       if (
-        errorMessage.toLowerCase().includes('api key') ||
-        errorMessage.toLowerCase().includes('authentication')
+        typeof errorMessage === 'string' &&
+        (errorMessage.toLowerCase().includes('api key') ||
+          errorMessage.toLowerCase().includes('authentication'))
       ) {
         throw new BadRequestException(
           'AI service configuration error. Please contact support.',

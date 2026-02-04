@@ -20,6 +20,11 @@ import { User } from '../entities/user.entity';
 import { AiAdvisorService } from '../ai-advisor/ai-advisor.service';
 import { Insight, InsightType } from '../entities/insight.entity';
 
+interface InsightData {
+  content: string;
+  type: InsightType;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -38,7 +43,7 @@ export class ReportsService {
     private readonly weeklyReportRepository: EntityRepository<WeeklyReport>,
     @Inject(forwardRef(() => AiAdvisorService))
     private readonly aiAdvisorService: AiAdvisorService,
-  ) { }
+  ) {}
 
   async generateReport(userId: string, date: Date): Promise<MonthlyReport> {
     const user = await this.em.findOne(User, { id: userId });
@@ -189,7 +194,7 @@ export class ReportsService {
         .replace(/```json/g, '')
         .replace(/```/g, '')
         .trim();
-      const insightsData = JSON.parse(cleanResponse);
+      const insightsData = JSON.parse(cleanResponse) as InsightData[];
 
       if (Array.isArray(insightsData)) {
         const oldInsights = await this.em.find(Insight, {
@@ -394,7 +399,7 @@ export class ReportsService {
         .replace(/```json/g, '')
         .replace(/```/g, '')
         .trim();
-      const insightsData = JSON.parse(cleanResponse);
+      const insightsData = JSON.parse(cleanResponse) as InsightData[];
 
       if (Array.isArray(insightsData)) {
         const oldInsights = await this.em.find(Insight, {
