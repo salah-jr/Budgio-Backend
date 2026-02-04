@@ -121,7 +121,7 @@ const isTest =
     ...(isTest ? [] : [ScheduleModule.forRoot()]),
     LoggerModule.forRoot({
       pinoHttp: {
-        level: isTest ? 'silent' : undefined,
+        level: isTest ? 'silent' : process.env.LOG_LEVEL || 'info',
         transport:
           !isTest && process.env.NODE_ENV !== 'production'
             ? { target: 'pino-pretty' }
