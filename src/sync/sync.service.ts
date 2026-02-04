@@ -308,6 +308,26 @@ export class SyncService {
       throw new Error('Invalid updatedAt timestamp');
     }
 
+    // Handle deletion FIRST - before any create/update logic
+    if (record.isDeleted) {
+      if (record.serverId) {
+        const existing = await em.findOne(Category, {
+          id: record.serverId,
+          user: user.id,
+        });
+        if (existing) {
+          existing.deletedAt = new Date();
+          console.log('🗑️ [SYNC] Category soft-deleted:', { categoryId: existing.id });
+        }
+      }
+      return {
+        entityType: 'category',
+        clientId: record.id,
+        serverId: record.serverId,
+        status: 'deleted',
+      };
+    }
+
     if (!record.serverId) {
       const category = new Category(
         user,
@@ -351,16 +371,6 @@ export class SyncService {
         serverId: category.id,
         status: 'created',
         serverRecord: this.serializeEntity(category),
-      };
-    }
-
-    if (record.isDeleted) {
-      existing.deletedAt = new Date();
-      return {
-        entityType: 'category',
-        clientId: record.id,
-        serverId: existing.id,
-        status: 'deleted',
       };
     }
 
@@ -427,6 +437,26 @@ export class SyncService {
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
       throw new Error('Invalid updatedAt timestamp');
+    }
+
+    // Handle deletion FIRST - before any create/update logic
+    if (record.isDeleted) {
+      if (record.serverId) {
+        const existing = await em.findOne(Transaction, {
+          id: record.serverId,
+          user: user.id,
+        });
+        if (existing) {
+          em.remove(existing);
+          console.log('🗑️ [SYNC] Transaction deleted:', { transactionId: existing.id });
+        }
+      }
+      return {
+        entityType: 'transaction',
+        clientId: record.id,
+        serverId: record.serverId,
+        status: 'deleted',
+      };
     }
 
     if (!record.serverId) {
@@ -621,6 +651,38 @@ export class SyncService {
       });
     }
 
+    // Handle deletion FIRST - before any create/update logic
+    if (record.isDeleted) {
+      // Try to find and delete any existing budget
+      if (record.serverId) {
+        const existing = await em.findOne(MonthlyBudget, {
+          id: record.serverId,
+          user: user.id,
+        });
+        if (existing) {
+          em.remove(existing);
+          console.log('🗑️ [SYNC] Budget deleted:', { budgetId: existing.id });
+        }
+      }
+      // Also check by unique constraint in case serverId doesn't match
+      if (category) {
+        const existingByUnique = await em.findOne(MonthlyBudget, {
+          category: category.id,
+          month: new Date(record.month),
+        });
+        if (existingByUnique) {
+          em.remove(existingByUnique);
+          console.log('🗑️ [SYNC] Budget deleted by unique:', { budgetId: existingByUnique.id });
+        }
+      }
+      return {
+        entityType: 'budget',
+        clientId: record.id,
+        serverId: record.serverId,
+        status: 'deleted',
+      };
+    }
+
     if (!record.serverId) {
       if (!category) {
         throw new Error('Category not found for budget');
@@ -748,16 +810,6 @@ export class SyncService {
       };
     }
 
-    if (record.isDeleted) {
-      em.remove(existing);
-      return {
-        entityType: 'budget',
-        clientId: record.id,
-        serverId: existing.id,
-        status: 'deleted',
-      };
-    }
-
     if (clientUpdatedAt > existing.updatedAt) {
       em.assign(existing, {
         allocatedAmount: record.allocatedAmount ?? existing.allocatedAmount,
@@ -825,6 +877,26 @@ export class SyncService {
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
       throw new Error('Invalid updatedAt timestamp');
+    }
+
+    // Handle deletion FIRST - before any create/update logic
+    if (record.isDeleted) {
+      if (record.serverId) {
+        const existing = await em.findOne(Income, {
+          id: record.serverId,
+          user: user.id,
+        });
+        if (existing) {
+          em.remove(existing);
+          console.log('🗑️ [SYNC] Income deleted:', { incomeId: existing.id });
+        }
+      }
+      return {
+        entityType: 'income',
+        clientId: record.id,
+        serverId: record.serverId,
+        status: 'deleted',
+      };
     }
 
     if (!record.serverId) {
@@ -944,6 +1016,26 @@ export class SyncService {
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
       throw new Error('Invalid updatedAt timestamp');
+    }
+
+    // Handle deletion FIRST - before any create/update logic
+    if (record.isDeleted) {
+      if (record.serverId) {
+        const existing = await em.findOne(SavingsGoal, {
+          id: record.serverId,
+          user: user.id,
+        });
+        if (existing) {
+          existing.deletedAt = new Date();
+          console.log('🗑️ [SYNC] Savings goal soft-deleted:', { savingsGoalId: existing.id });
+        }
+      }
+      return {
+        entityType: 'savingsGoal',
+        clientId: record.id,
+        serverId: record.serverId,
+        status: 'deleted',
+      };
     }
 
     if (!record.serverId) {
@@ -1083,6 +1175,26 @@ export class SyncService {
     const clientUpdatedAt = new Date(record.updatedAt);
     if (isNaN(clientUpdatedAt.getTime())) {
       throw new Error('Invalid updatedAt timestamp');
+    }
+
+    // Handle deletion FIRST - before any create/update logic
+    if (record.isDeleted) {
+      if (record.serverId) {
+        const existing = await em.findOne(SavingsContribution, {
+          id: record.serverId,
+          savingsGoal: { user: user.id },
+        });
+        if (existing) {
+          em.remove(existing);
+          console.log('🗑️ [SYNC] Savings contribution deleted:', { contributionId: existing.id });
+        }
+      }
+      return {
+        entityType: 'savingsContribution',
+        clientId: record.id,
+        serverId: record.serverId,
+        status: 'deleted',
+      };
     }
 
     let savingsGoal: SavingsGoal | null = null;
