@@ -414,5 +414,67 @@ describe('pushBudgets', () => {
 
       expect(results[0].status).toBe('created');
     });
+
+    it('reactivates soft-deleted budget instead of creating duplicate', async () => {
+      const user = makeUser();
+      const category = new Category(user, 'Food', 'food', '#FF0000', 0);
+      category.id = 'cat_id';
+
+      const softDeletedBudget = new MonthlyBudget(
+        user,
+        category,
+        new Date('2024-01-01'),
+        300,
+      );
+      softDeletedBudget.id = 'soft_deleted_id';
+      softDeletedBudget.deletedAt = new Date('2024-01-10T00:00:00.000Z');
+      softDeletedBudget.updatedAt = new Date('2024-01-10T00:00:00.000Z');
+
+      const em = {
+        find: jest.fn().mockImplementation((entity: any, query: any) => {
+          if (entity === MonthlyBudget) {
+            if (query.deletedAt && query.deletedAt.$ne === null) {
+              return Promise.resolve([softDeletedBudget]);
+            }
+            return Promise.resolve([]);
+          }
+          if (entity === Category) {
+            return Promise.resolve([category]);
+          }
+          return Promise.resolve([]);
+        }),
+        persist: jest.fn(),
+        assign: jest.fn((entity: any, data: any) => Object.assign(entity, data)),
+      } as any;
+
+      const tempIdMap = new Map<string, string>();
+
+      const records = [
+        {
+          id: 'temp_budget',
+          serverId: null,
+          updatedAt: '2024-01-15T00:00:00.000Z',
+          createdAt: '2024-01-15T00:00:00.000Z',
+          allocatedAmount: 500,
+          currentSpending: 0,
+          month: '2024-01-01T00:00:00.000Z',
+          categoryId: 'cat_id',
+        },
+      ];
+
+      const results = await pushBudgets(user, records, em, tempIdMap);
+
+      expect(results).toHaveLength(1);
+      expect(results[0].status).toBe('created');
+      expect(results[0].serverId).toBe('soft_deleted_id');
+      expect(em.assign).toHaveBeenCalledWith(
+        softDeletedBudget,
+        expect.objectContaining({
+          allocatedAmount: 500,
+          deletedAt: undefined,
+        }),
+      );
+      expect(em.persist).not.toHaveBeenCalled();
+    });
   });
 });

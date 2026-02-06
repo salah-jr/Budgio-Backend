@@ -3,7 +3,6 @@ import {
   Property,
   ManyToOne,
   Index,
-  Unique,
   OneToMany,
   Collection,
   types,
@@ -13,7 +12,11 @@ import { User } from './user.entity';
 import { Insight } from './insight.entity';
 
 @Entity({ tableName: 'monthly_reports' })
-@Unique({ properties: ['user', 'month'] })
+@Index({
+  name: 'monthly_reports_user_month_active_unique',
+  properties: ['user', 'month'],
+  expression: 'CREATE UNIQUE INDEX "monthly_reports_user_month_active_unique" ON "monthly_reports" ("user_id", "month") WHERE "deleted_at" IS NULL',
+})
 @Index({ properties: ['user', 'viewedAt'] })
 export class MonthlyReport extends BaseEntity {
   @ManyToOne(() => User)

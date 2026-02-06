@@ -33,10 +33,14 @@ export async function pushBudgets(
   );
 
   const categoryIds = new Set<string>();
+  const monthsToCheck: Date[] = [];
   for (const record of records) {
     if (record.categoryId) {
       const realId = tempIdMap.get(record.categoryId) || record.categoryId;
       categoryIds.add(realId);
+    }
+    if (record.month && !record.serverId) {
+      monthsToCheck.push(new Date(record.month as string | number | Date));
     }
   }
   const categories = await em.find(Category, {
@@ -44,6 +48,23 @@ export async function pushBudgets(
     user: user.id,
   });
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
+
+
+  const softDeletedBudgets =
+    categoryIds.size > 0 && monthsToCheck.length > 0
+      ? await em.find(MonthlyBudget, {
+        user: user.id,
+        category: { $in: [...categoryIds] },
+        deletedAt: { $ne: null },
+      })
+      : [];
+
+  const softDeletedMap = new Map<string, MonthlyBudget>();
+  for (const budget of softDeletedBudgets) {
+    const monthKey = budget.month.toISOString().slice(0, 7); // "YYYY-MM"
+    const key = `${budget.category.id}-${monthKey}`;
+    softDeletedMap.set(key, budget);
+  }
 
   return processRecords('budget', records, (record) =>
     Promise.resolve(
@@ -55,6 +76,7 @@ export async function pushBudgets(
         otherUserMap,
         categoryMap,
         tempIdMap,
+        softDeletedMap,
       ),
     ),
   );
@@ -68,6 +90,7 @@ function processBudgetRecord(
   otherUserMap: Map<string, MonthlyBudget>,
   categoryMap: Map<string, Category>,
   tempIdMap: Map<string, string>,
+  softDeletedMap: Map<string, MonthlyBudget>,
 ): SyncResult {
   const clientUpdatedAt = parseClientDate(record.updatedAt, 'updatedAt');
   if (!clientUpdatedAt) {
@@ -105,10 +128,33 @@ function processBudgetRecord(
       throw new Error('Category not found for budget');
     }
 
+
+    const budgetMonth = new Date(record.month as string | number | Date);
+    const monthKey = budgetMonth.toISOString().slice(0, 7); // "YYYY-MM"
+    const softDeleteKey = `${category.id}-${monthKey}`;
+    const softDeletedBudget = softDeletedMap.get(softDeleteKey);
+
+    if (softDeletedBudget) {
+      em.assign(softDeletedBudget, {
+        allocatedAmount: record.allocatedAmount as number,
+        currentSpending: record.currentSpending ?? 0,
+        deletedAt: undefined,
+        updatedAt: clientUpdatedAt,
+      });
+
+      return {
+        entityType: 'budget',
+        clientId: record.id,
+        serverId: softDeletedBudget.id,
+        status: 'created',
+        serverRecord: serializeBudget(softDeletedBudget),
+      };
+    }
+
     const budget = new MonthlyBudget(
       user,
       category,
-      new Date(record.month as string | number | Date),
+      budgetMonth,
       record.allocatedAmount as number,
     );
     if (record.currentSpending !== undefined) {

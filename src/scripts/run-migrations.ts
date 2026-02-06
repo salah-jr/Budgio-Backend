@@ -1,3 +1,16 @@
+import * as dotenv from 'dotenv';
+import * as path from 'path';
+
+const isTestEnv = process.env.NODE_ENV === 'test' ||
+  process.env.DB_PORT === '5435' ||
+  process.env.MINIO_PORT === '9002';
+
+if (isTestEnv) {
+  dotenv.config({ path: path.resolve(process.cwd(), '.env.test'), override: true });
+} else {
+  dotenv.config({ override: true });
+}
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { MikroORM } from '@mikro-orm/core';

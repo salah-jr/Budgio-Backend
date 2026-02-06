@@ -3,7 +3,6 @@ import {
   Property,
   ManyToOne,
   Index,
-  Unique,
   types,
 } from '@mikro-orm/core';
 import { BaseEntity } from './base.entity';
@@ -12,7 +11,11 @@ import { Category } from './category.entity';
 
 @Entity({ tableName: 'monthly_budgets' })
 @Index({ properties: ['user', 'month'] })
-@Unique({ properties: ['category', 'month'] })
+@Index({
+  properties: ['category', 'month'],
+  expression:
+    'CREATE UNIQUE INDEX "monthly_budgets_category_month_active_unique" ON "monthly_budgets" ("category_id", "month") WHERE "deleted_at" IS NULL',
+})
 export class MonthlyBudget extends BaseEntity {
   @ManyToOne(() => User)
   user!: User;
