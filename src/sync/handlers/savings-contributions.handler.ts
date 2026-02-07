@@ -14,6 +14,13 @@ import {
 } from '../sync.validators';
 import { serializeSavingsContribution } from '../sync.serializers';
 
+const UUID_V4_OR_V1_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID_V4_OR_V1_REGEX.test(value);
+}
+
 export async function pushSavingsContributions(
   user: User,
   records: SavingsContributionSyncRecord[],
@@ -22,7 +29,10 @@ export async function pushSavingsContributions(
 ): Promise<SyncResult[]> {
   const serverIds = records
     .map((record) => record.serverId)
-    .filter((id): id is string => Boolean(id) && typeof id === 'string');
+    .filter(
+      (id): id is string =>
+        Boolean(id) && typeof id === 'string' && isUuid(id),
+    );
 
   const existingContributions = await em.find(SavingsContribution, {
     id: { $in: serverIds },
@@ -48,7 +58,9 @@ export async function pushSavingsContributions(
     if (record.savingsGoalId) {
       const realId =
         tempIdMap.get(record.savingsGoalId) || record.savingsGoalId;
-      goalIds.add(realId);
+      if (isUuid(realId)) {
+        goalIds.add(realId);
+      }
     }
   }
   const goals = await em.find(SavingsGoal, {

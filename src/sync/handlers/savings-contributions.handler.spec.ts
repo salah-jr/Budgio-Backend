@@ -327,6 +327,53 @@ describe('pushSavingsContributions', () => {
   });
 
   describe('Data Integrity Edge Cases', () => {
+    it('does not query uuid columns with temp ids', async () => {
+      const user = makeUser();
+      const em = {
+        find: jest.fn().mockResolvedValue([]),
+        persist: jest.fn(),
+        assign: jest.fn((entity: any, data: any) =>
+          Object.assign(entity, data),
+        ),
+      } as any;
+      const tempIdMap = new Map<string, string>();
+
+      const records = [
+        {
+          id: 'temp_contrib',
+          serverId: 'temp_123',
+          updatedAt: '2024-01-02T00:00:00.000Z',
+          createdAt: '2024-01-02T00:00:00.000Z',
+          amount: 100,
+          date: '2024-01-02T00:00:00.000Z',
+          savingsGoalId: 'temp_goal',
+        },
+      ];
+
+      const results = await pushSavingsContributions(
+        user,
+        records,
+        em,
+        tempIdMap,
+      );
+
+      expect(results[0].status).toBe('error');
+      expect(em.find).toHaveBeenNthCalledWith(
+        1,
+        SavingsContribution,
+        expect.objectContaining({
+          id: { $in: [] },
+        }),
+      );
+      expect(em.find).toHaveBeenNthCalledWith(
+        3,
+        SavingsGoal,
+        expect.objectContaining({
+          id: { $in: [] },
+        }),
+      );
+    });
+
     it('returns error when savingsGoalId references deleted goal', async () => {
       const user = makeUser();
       const goal = new SavingsGoal(user, 'Deleted Goal', 5000);
