@@ -24,13 +24,9 @@ export class IncomeService {
       throw new NotFoundException('User not found');
     }
 
-    const { name, amount, currency, month, notes } = createIncomeDto;
+    const { name, amount, currency, month } = createIncomeDto;
 
     const income = new Income(user, name, amount, currency, new Date(month));
-
-    if (notes) {
-      income.notes = notes;
-    }
 
     await this.em.persistAndFlush(income);
     return income;

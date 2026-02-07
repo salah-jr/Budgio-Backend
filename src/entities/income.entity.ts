@@ -21,9 +21,6 @@ export class Income extends BaseEntity {
   @Property({ type: types.date })
   month: Date;
 
-  @Property({ type: types.text, nullable: true })
-  notes?: string;
-
   @Property({ type: types.datetime, nullable: true })
   deletedAt?: Date;
 

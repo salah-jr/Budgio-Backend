@@ -38,7 +38,6 @@ describe('pushIncome', () => {
         amount: 5000,
         currency: 'USD',
         month: '2024-01-01T00:00:00.000Z',
-        notes: 'Monthly salary',
       },
     ];
 

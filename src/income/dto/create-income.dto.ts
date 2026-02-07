@@ -3,9 +3,8 @@ import {
   IsNotEmpty,
   IsNumber,
   IsDateString,
-  IsOptional,
 } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateIncomeDto {
   @ApiProperty({
@@ -39,12 +38,4 @@ export class CreateIncomeDto {
   @IsDateString()
   @IsNotEmpty()
   month: string;
-
-  @ApiPropertyOptional({
-    description: 'Additional notes about the income',
-    example: 'Monthly salary from employer',
-  })
-  @IsString()
-  @IsOptional()
-  notes?: string;
 }

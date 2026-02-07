@@ -73,7 +73,6 @@ export interface IncomeSyncRecord extends BaseSyncRecord {
   amount?: number;
   currency?: string;
   month?: DateLike;
-  notes?: string;
 }
 
 export interface SavingsGoalSyncRecord extends BaseSyncRecord {

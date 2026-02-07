@@ -97,7 +97,6 @@ export const serializeIncome = (income: Income): IncomeSyncRecord => ({
   amount: income.amount,
   currency: income.currency,
   month: requiredIso('Income.month', income.month as unknown as Date | string),
-  notes: income.notes,
 });
 
 export const serializeSavingsGoal = (

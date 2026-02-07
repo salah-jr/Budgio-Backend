@@ -45,7 +45,6 @@ describe('sync.serializers date normalization', () => {
       amount: 1000,
       currency: 'USD',
       month: '2026-02-01',
-      notes: '',
     } as any);
 
     expect(budget.month).toBe('2026-02-01T00:00:00.000Z');

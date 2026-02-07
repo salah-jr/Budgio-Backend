@@ -76,7 +76,6 @@ function processIncomeRecord(
       record.currency || user.defaultCurrency,
       new Date(record.month as string | number | Date),
     );
-    if (record.notes) income.notes = record.notes;
     income.createdAt = clientCreatedAt;
     income.updatedAt = clientUpdatedAt;
     em.persist(income);
@@ -118,7 +117,6 @@ function processIncomeRecord(
       new Date(record.month as string | number | Date),
     );
     income.id = record.serverId;
-    if (record.notes) income.notes = record.notes;
     income.createdAt = clientCreatedAt;
     income.updatedAt = clientUpdatedAt;
     em.persist(income);
@@ -163,7 +161,6 @@ function processIncomeRecord(
       month: record.month
         ? new Date(record.month as string | number | Date)
         : existing.month,
-      notes: record.notes ?? existing.notes,
       updatedAt: clientUpdatedAt,
     });
 
