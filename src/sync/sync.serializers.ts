@@ -19,8 +19,27 @@ import {
   TransactionSyncRecord,
 } from './sync.types';
 
-const toIso = (value: Date | null | undefined): string | null | undefined =>
-  value ? value.toISOString() : value;
+const toIso = (
+  value: Date | string | null | undefined,
+): string | null | undefined => {
+  if (value == null) return value;
+  if (value instanceof Date) return value.toISOString();
+
+  const parsed = new Date(value);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString();
+  }
+
+  return undefined;
+};
+
+const requiredIso = (field: string, value: Date | string): string => {
+  const normalized = toIso(value);
+  if (!normalized) {
+    throw new Error(`Invalid ${field} while serializing sync payload`);
+  }
+  return normalized;
+};
 
 const toArray = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : [];
@@ -33,8 +52,8 @@ const baseRecord = (entity: {
 }) => ({
   id: entity.id,
   serverId: entity.id,
-  createdAt: entity.createdAt.toISOString(),
-  updatedAt: entity.updatedAt.toISOString(),
+  createdAt: requiredIso('BaseEntity.createdAt', entity.createdAt),
+  updatedAt: requiredIso('BaseEntity.updatedAt', entity.updatedAt),
   isDeleted: entity.deletedAt != null,
   deletedAt: toIso(entity.deletedAt),
 });
@@ -55,7 +74,7 @@ export const serializeTransaction = (
   title: transaction.title,
   amount: transaction.amount,
   currency: transaction.currency,
-  date: transaction.date.toISOString(),
+  date: requiredIso('Transaction.date', transaction.date as unknown as Date | string),
   type: transaction.type,
   source: transaction.source,
   description: transaction.description,
@@ -69,7 +88,7 @@ export const serializeBudget = (
   categoryId: budget.category?.id ?? null,
   allocatedAmount: budget.allocatedAmount,
   currentSpending: budget.currentSpending,
-  month: budget.month.toISOString(),
+  month: requiredIso('MonthlyBudget.month', budget.month as unknown as Date | string),
 });
 
 export const serializeIncome = (income: Income): IncomeSyncRecord => ({
@@ -77,7 +96,7 @@ export const serializeIncome = (income: Income): IncomeSyncRecord => ({
   name: income.name,
   amount: income.amount,
   currency: income.currency,
-  month: income.month.toISOString(),
+  month: requiredIso('Income.month', income.month as unknown as Date | string),
   notes: income.notes,
 });
 
@@ -88,27 +107,32 @@ export const serializeSavingsGoal = (
   name: goal.name,
   targetAmount: goal.targetAmount,
   currentAmount: goal.currentAmount,
-  deadline: toIso(goal.deadline) ?? undefined,
+  deadline: toIso(goal.deadline as unknown as Date | string | null | undefined) ?? undefined,
   status: goal.status,
   isGeneralBox: goal.isGeneralBox,
 });
 
 export const serializeSavingsContribution = (
   contribution: SavingsContribution,
-): SavingsContributionSyncRecord => ({
-  ...baseRecord(contribution),
-  amount: contribution.amount,
-  type: contribution.type,
-  date: contribution.date.toISOString(),
-  notes: contribution.notes,
-  savingsGoalId: contribution.savingsGoal?.id ?? null,
-});
+): SavingsContributionSyncRecord => {
+  return {
+    ...baseRecord(contribution),
+    amount: contribution.amount,
+    type: contribution.type,
+    date: requiredIso(
+      'SavingsContribution.date',
+      contribution.date as unknown as Date | string,
+    ),
+    notes: contribution.notes,
+    savingsGoalId: contribution.savingsGoal?.id ?? null,
+  };
+};
 
 export const serializeMonthlyReport = (
   report: MonthlyReport,
 ): MonthlyReportSyncRecord => ({
   ...baseRecord(report),
-  month: report.month.toISOString(),
+  month: requiredIso('MonthlyReport.month', report.month as unknown as Date | string),
   totalIncome: report.totalIncome,
   totalSpent: report.totalSpent,
   totalSaved: report.totalSaved,
@@ -117,7 +141,7 @@ export const serializeMonthlyReport = (
   savingsBreakdown: toArray(report.savingsBreakdown),
   exceededAmount: report.exceededAmount,
   unallocatedCash: report.unallocatedCash,
-  viewedAt: toIso(report.viewedAt) ?? null,
+  viewedAt: toIso(report.viewedAt as unknown as Date | string | null | undefined) ?? null,
 });
 
 export const serializeChatSession = (
