@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { AuthProvider, User } from '../entities/user.entity';
@@ -7,6 +12,7 @@ import { FileService } from '../storage/file.service';
 import { FileCategory } from '../entities/file-metadata.entity';
 import { CategoriesService } from '../categories/categories.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
@@ -79,8 +85,55 @@ export class UsersService {
 
   async delete(userId: string): Promise<User> {
     const user: User = await this.userRepository.findOneOrFail({ id: userId });
+
+    // Clean up all user files from MinIO before deleting the user record
+    await this.deleteAllUserFiles(user);
+
     await this.userRepository.getEntityManager().removeAndFlush(user);
     return user;
+  }
+
+  async deleteAccountByCredentials(
+    email: string,
+    password: string,
+  ): Promise<void> {
+    const user = await this.userRepository.findOne({ email });
+
+    if (!user || !user.password) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    await this.deleteAllUserFiles(user);
+    await this.userRepository.getEntityManager().removeAndFlush(user);
+  }
+
+  private async deleteAllUserFiles(user: User): Promise<void> {
+    try {
+      const userFiles = await this.fileService.getUserFiles(user);
+
+      for (const file of userFiles) {
+        try {
+          await this.fileService.deleteUserFile(user, file.id);
+        } catch (error) {
+          this.logger.warn(
+            `Failed to delete file ${file.id} for user ${user.id}: ${error}`,
+          );
+        }
+      }
+
+      this.logger.log(
+        `Cleaned up ${userFiles.length} files for user ${user.id}`,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to clean up files for user ${user.id}: ${error}`,
+      );
+    }
   }
 
   async findByEmail(email: string): Promise<User | null> {

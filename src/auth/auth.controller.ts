@@ -25,6 +25,8 @@ import {
 } from '@nestjs/swagger';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
+import { UsersService } from '../users/users.service';
 
 export interface AuthenticatedRequest extends Request {
   user: User & { access_token: string };
@@ -33,7 +35,10 @@ export interface AuthenticatedRequest extends Request {
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private usersService: UsersService,
+  ) {}
 
   @Public()
   @HttpCode(HttpStatus.CREATED)
@@ -106,7 +111,7 @@ export class AuthController {
   ) {
     const { access_token } = req.user;
     return res.redirect(
-      `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${access_token}`,
+      `maal://auth/callback?token=${access_token}`,
     );
   }
 
@@ -129,7 +134,7 @@ export class AuthController {
   ) {
     const { access_token } = req.user;
     return res.redirect(
-      `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${access_token}`,
+      `maal://auth/callback?token=${access_token}`,
     );
   }
 
@@ -158,5 +163,29 @@ export class AuthController {
       resetPasswordDto.token,
       resetPasswordDto.newPassword,
     );
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 3, ttl: 3600000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('delete-account')
+  @ApiOperation({
+    summary: 'Delete account via email and password (web-accessible)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Account and all associated data deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  @ApiResponse({ status: 429, description: 'Too many requests' })
+  async deleteAccountWeb(@Body() deleteAccountDto: DeleteAccountDto) {
+    await this.usersService.deleteAccountByCredentials(
+      deleteAccountDto.email,
+      deleteAccountDto.password,
+    );
+    return {
+      message:
+        'Your account and all associated data have been permanently deleted.',
+    };
   }
 }
