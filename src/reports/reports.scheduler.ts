@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { Cron } from '@nestjs/schedule';
 import { ReportsService } from './reports.service';
 import { EntityManager } from '@mikro-orm/core';
 import { User } from '../entities/user.entity';
@@ -13,7 +13,7 @@ export class ReportsScheduler {
     private readonly em: EntityManager,
   ) {}
 
-  @Cron(CronExpression.EVERY_WEEK)
+  @Cron('0 10 * * 0')
   async generateWeeklyReports() {
     this.logger.log('Generating weekly reports for all users...');
 

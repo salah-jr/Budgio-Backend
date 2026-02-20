@@ -58,9 +58,9 @@ export class NotificationScheduler {
   }
 
   /**
-   * Weekly reports every Monday at 10 AM
+   * Weekly reports every Sunday at 10 AM
    */
-  @Cron('0 10 * * 1')
+  @Cron('0 10 * * 0')
   async sendWeeklyReports() {
     this.logger.log('Starting weekly reports job');
 

@@ -71,12 +71,12 @@ export class NotificationsQueueService implements OnModuleInit {
         },
       );
 
-      // Weekly report on Monday at 10 AM
+      // Weekly report on Sunday at 10 AM
       await this.queue.add(
         'weekly-report',
         {},
         {
-          repeat: { pattern: '0 10 * * 1' },
+          repeat: { pattern: '0 10 * * 0' },
           removeOnComplete: true,
         },
       );
