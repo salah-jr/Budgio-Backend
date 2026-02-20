@@ -2,7 +2,6 @@ import {
   serializeBudget,
   serializeIncome,
   serializeMonthlyReport,
-  serializeSavingsContribution,
   serializeTransaction,
 } from './sync.serializers';
 
@@ -25,6 +24,7 @@ describe('sync.serializers date normalization', () => {
       source: 'manual',
       description: '',
       category: null,
+      savingsGoal: null,
     } as any);
 
     expect(serialized.date).toBe('2026-02-07T00:00:00.000Z');
@@ -51,16 +51,25 @@ describe('sync.serializers date normalization', () => {
     expect(income.month).toBe('2026-02-01T00:00:00.000Z');
   });
 
-  it('normalizes date-only savings contribution and monthly report dates', () => {
-    const contribution = serializeSavingsContribution({
+  it('serializes savings-linked transaction with savingsGoalId', () => {
+    const serialized = serializeTransaction({
       ...base,
-      amount: 100,
-      type: 'withdrawal',
+      title: 'Savings: Emergency Fund',
+      amount: 500,
+      currency: 'USD',
       date: '2026-02-07',
-      notes: '',
+      type: 'expense',
+      source: 'manual',
+      description: '',
+      category: null,
       savingsGoal: { id: 'goal_1' },
     } as any);
 
+    expect(serialized.savingsGoalId).toBe('goal_1');
+    expect(serialized.date).toBe('2026-02-07T00:00:00.000Z');
+  });
+
+  it('normalizes monthly report dates', () => {
     const report = serializeMonthlyReport({
       ...base,
       month: '2026-02-01',
@@ -75,20 +84,23 @@ describe('sync.serializers date normalization', () => {
       viewedAt: '2026-02-07',
     } as any);
 
-    expect(contribution.date).toBe('2026-02-07T00:00:00.000Z');
     expect(report.month).toBe('2026-02-01T00:00:00.000Z');
     expect(report.viewedAt).toBe('2026-02-07T00:00:00.000Z');
   });
 
-  it('throws for invalid required date fields', () => {
+  it('throws for invalid required transaction date', () => {
     expect(() =>
-      serializeSavingsContribution({
+      serializeTransaction({
         ...base,
+        title: 'Bad date',
         amount: 100,
-        type: 'contribution',
+        currency: 'USD',
         date: 'not-a-date',
-        savingsGoal: { id: 'goal_1' },
+        type: 'expense',
+        source: 'manual',
+        category: null,
+        savingsGoal: null,
       } as any),
-    ).toThrow(/Invalid SavingsContribution\.date/);
+    ).toThrow(/Invalid Transaction\.date/);
   });
 });

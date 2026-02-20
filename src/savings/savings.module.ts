@@ -3,10 +3,10 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { SavingsService } from './savings.service';
 import { SavingsController } from './savings.controller';
 import { SavingsGoal } from '../entities/savings-goal.entity';
-import { SavingsContribution } from '../entities/savings-contribution.entity';
+import { Transaction } from '../entities/transaction.entity';
 
 @Module({
-  imports: [MikroOrmModule.forFeature([SavingsGoal, SavingsContribution])],
+  imports: [MikroOrmModule.forFeature([SavingsGoal, Transaction])],
   controllers: [SavingsController],
   providers: [SavingsService],
 })

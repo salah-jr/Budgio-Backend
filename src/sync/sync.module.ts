@@ -7,7 +7,6 @@ import { Category } from '../entities/category.entity';
 import { MonthlyBudget } from '../entities/monthly-budget.entity';
 import { Income } from '../entities/income.entity';
 import { SavingsGoal } from '../entities/savings-goal.entity';
-import { SavingsContribution } from '../entities/savings-contribution.entity';
 import { MonthlyReport } from '../entities/monthly-report.entity';
 import { ChatSession } from '../entities/chat-session.entity';
 import { ChatMessage } from '../entities/chat-message.entity';
@@ -23,7 +22,6 @@ import { SessionModule } from '../auth/session.module';
       MonthlyBudget,
       Income,
       SavingsGoal,
-      SavingsContribution,
       MonthlyReport,
       ChatSession,
       ChatMessage,

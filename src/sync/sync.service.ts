@@ -7,7 +7,6 @@ import { Category } from '../entities/category.entity';
 import { MonthlyBudget } from '../entities/monthly-budget.entity';
 import { Income } from '../entities/income.entity';
 import { SavingsGoal } from '../entities/savings-goal.entity';
-import { SavingsContribution } from '../entities/savings-contribution.entity';
 import { MonthlyReport } from '../entities/monthly-report.entity';
 import { ChatSession } from '../entities/chat-session.entity';
 import { ChatMessage } from '../entities/chat-message.entity';
@@ -16,7 +15,6 @@ import { SyncPullResponse, SyncPushResult } from './sync.types';
 import { pushBudgets } from './handlers/budgets.handler';
 import { pushCategories } from './handlers/categories.handler';
 import { pushIncome } from './handlers/income.handler';
-import { pushSavingsContributions } from './handlers/savings-contributions.handler';
 import { pushSavingsGoals } from './handlers/savings-goals.handler';
 import { pushTransactions } from './handlers/transactions.handler';
 import {
@@ -26,7 +24,6 @@ import {
   serializeChatSession,
   serializeIncome,
   serializeMonthlyReport,
-  serializeSavingsContribution,
   serializeSavingsGoal,
   serializeTransaction,
 } from './sync.serializers';
@@ -45,8 +42,6 @@ export class SyncService {
     private readonly incomeRepo: EntityRepository<Income>,
     @InjectRepository(SavingsGoal)
     private readonly savingsGoalRepo: EntityRepository<SavingsGoal>,
-    @InjectRepository(SavingsContribution)
-    private readonly savingsContributionRepo: EntityRepository<SavingsContribution>,
     @InjectRepository(MonthlyReport)
     private readonly monthlyReportRepo: EntityRepository<MonthlyReport>,
     @InjectRepository(ChatSession)
@@ -68,7 +63,6 @@ export class SyncService {
       budgets,
       income,
       savingsGoals,
-      savingsContributions,
       monthlyReports,
       chatSessions,
       chatMessages,
@@ -96,11 +90,6 @@ export class SyncService {
         user: user.id,
         updatedAt: { $gte: sinceDate },
       }),
-      this.savingsContributionRepo.find({
-        savingsGoal: { user: user.id },
-        updatedAt: { $gte: sinceDate },
-        date: { $gte: twoYearsAgo },
-      }),
       this.monthlyReportRepo.find({
         user: user.id,
         updatedAt: { $gte: sinceDate },
@@ -122,9 +111,6 @@ export class SyncService {
       budgets: budgets.map(serializeBudget),
       income: income.map(serializeIncome),
       savingsGoals: savingsGoals.map(serializeSavingsGoal),
-      savingsContributions: savingsContributions.map(
-        serializeSavingsContribution,
-      ),
       monthlyReports: monthlyReports.map(serializeMonthlyReport),
       chatSessions: chatSessions.map(serializeChatSession),
       chatMessages: chatMessages.map(serializeChatMessage),
@@ -188,18 +174,6 @@ export class SyncService {
         return await pushIncome(user, changes.income!, em);
       });
       results.push(...(incomeResults as SyncPushResult[]));
-    }
-
-    if (changes.savingsContributions?.length) {
-      const contributionResults = await this.em.transactional(async (em) => {
-        return await pushSavingsContributions(
-          user,
-          changes.savingsContributions!,
-          em,
-          tempIdMap,
-        );
-      });
-      results.push(...(contributionResults as SyncPushResult[]));
     }
 
     return { results };

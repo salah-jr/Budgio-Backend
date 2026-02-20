@@ -7,7 +7,6 @@ import { MonthlyReport } from '../entities/monthly-report.entity';
 import { Insight } from '../entities/insight.entity';
 import { Income } from '../entities/income.entity';
 import { Transaction } from '../entities/transaction.entity';
-import { SavingsContribution } from '../entities/savings-contribution.entity';
 import { MonthlyBudget } from '../entities/monthly-budget.entity';
 import { AiAdvisorModule } from '../ai-advisor/ai-advisor.module';
 import { WeeklyReport } from '../entities/weekly-report.entity';
@@ -19,7 +18,6 @@ import { WeeklyReport } from '../entities/weekly-report.entity';
       Insight,
       Income,
       Transaction,
-      SavingsContribution,
       MonthlyBudget,
       WeeklyReport,
     ]),

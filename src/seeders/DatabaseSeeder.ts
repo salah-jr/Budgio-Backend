@@ -10,10 +10,6 @@ import {
   TransactionSource,
 } from '../entities/transaction.entity';
 import { SavingsGoal } from '../entities/savings-goal.entity';
-import {
-  SavingsContribution,
-  ContributionType,
-} from '../entities/savings-contribution.entity';
 import { DeviceToken, DevicePlatform } from '../entities/device-token.entity';
 import { NotificationPreference } from '../entities/notification-preference.entity';
 import {
@@ -458,23 +454,31 @@ export class DatabaseSeeder extends Seeder {
     emergencyGoal.currentAmount = Math.round(config.savingsTarget * 0.28);
     em.persist(emergencyGoal);
 
-    const contributions = [
-      new SavingsContribution(
-        user,
-        emergencyGoal,
-        Math.round(config.savingsTarget * 0.14),
-        ContributionType.CONTRIBUTION,
-        subMonths(thisMonth, 2),
-      ),
-      new SavingsContribution(
-        user,
-        primaryGoal,
-        Math.round(config.savingsTarget * 0.1),
-        ContributionType.CONTRIBUTION,
-        subMonths(thisMonth, 1),
-      ),
-    ];
-    contributions.forEach((c) => em.persist(c));
+    // Savings contributions are now regular transactions linked to a savings goal
+    // expense + savingsGoal = contribution; income + savingsGoal = withdrawal
+    const savingsTx1 = new Transaction(
+      user,
+      TransactionType.EXPENSE,
+      `Savings: ${emergencyGoal.name}`,
+      Math.round(config.savingsTarget * 0.14),
+      config.defaultCurrency,
+      subMonths(thisMonth, 2),
+      TransactionSource.MANUAL,
+    );
+    savingsTx1.savingsGoal = emergencyGoal;
+    em.persist(savingsTx1);
+
+    const savingsTx2 = new Transaction(
+      user,
+      TransactionType.EXPENSE,
+      `Savings: ${primaryGoal.name}`,
+      Math.round(config.savingsTarget * 0.1),
+      config.defaultCurrency,
+      subMonths(thisMonth, 1),
+      TransactionSource.MANUAL,
+    );
+    savingsTx2.savingsGoal = primaryGoal;
+    em.persist(savingsTx2);
 
     const history = [
       new NotificationHistory(

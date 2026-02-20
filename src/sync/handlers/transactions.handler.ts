@@ -6,6 +6,7 @@ import {
   TransactionType,
 } from '../../entities/transaction.entity';
 import { Category } from '../../entities/category.entity';
+import { SavingsGoal } from '../../entities/savings-goal.entity';
 import { SyncResult, TransactionSyncRecord } from '../sync.types';
 import { parseClientDate, processRecords } from '../sync.utils';
 import {
@@ -55,6 +56,23 @@ export async function pushTransactions(
   });
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
+  // Resolve savingsGoal IDs
+  const savingsGoalIds = new Set<string>();
+  for (const record of records) {
+    if (record.savingsGoalId) {
+      const realId = tempIdMap.get(record.savingsGoalId) || record.savingsGoalId;
+      savingsGoalIds.add(realId);
+    }
+  }
+
+  const savingsGoals = savingsGoalIds.size
+    ? await em.find(SavingsGoal, {
+        id: { $in: [...savingsGoalIds] },
+        user: user.id,
+      })
+    : [];
+  const savingsGoalMap = new Map(savingsGoals.map((g) => [g.id, g]));
+
   return processRecords('transaction', records, (record) =>
     Promise.resolve(
       processTransactionRecord(
@@ -64,6 +82,7 @@ export async function pushTransactions(
         existingMap,
         otherUserMap,
         categoryMap,
+        savingsGoalMap,
         tempIdMap,
       ),
     ),
@@ -77,6 +96,7 @@ function processTransactionRecord(
   existingMap: Map<string, Transaction>,
   otherUserMap: Map<string, Transaction>,
   categoryMap: Map<string, Category>,
+  savingsGoalMap: Map<string, SavingsGoal>,
   tempIdMap: Map<string, string>,
 ): SyncResult {
   const clientUpdatedAt = parseClientDate(record.updatedAt, 'updatedAt');
@@ -103,6 +123,12 @@ function processTransactionRecord(
     if (!category) {
       throw new Error('Category not found');
     }
+  }
+
+  let savingsGoal: SavingsGoal | undefined;
+  if (record.savingsGoalId) {
+    const realGoalId = tempIdMap.get(record.savingsGoalId) || record.savingsGoalId;
+    savingsGoal = savingsGoalMap.get(realGoalId);
   }
 
   if (!record.serverId) {
@@ -137,6 +163,7 @@ function processTransactionRecord(
     if (record.description) transaction.description = record.description;
     if (record.metadata) transaction.metadata = record.metadata;
     if (category) transaction.category = category;
+    if (savingsGoal) transaction.savingsGoal = savingsGoal;
     transaction.createdAt = clientCreatedAt;
     transaction.updatedAt = clientUpdatedAt;
 
@@ -199,6 +226,7 @@ function processTransactionRecord(
     if (record.description) transaction.description = record.description;
     if (record.metadata) transaction.metadata = record.metadata;
     if (category) transaction.category = category;
+    if (savingsGoal) transaction.savingsGoal = savingsGoal;
     transaction.createdAt = clientCreatedAt;
     transaction.updatedAt = clientUpdatedAt;
 
@@ -210,6 +238,29 @@ function processTransactionRecord(
       serverId: transaction.id,
       status: 'created',
       serverRecord: serializeTransaction(transaction),
+    };
+  }
+
+  // Savings-linked transactions are immutable from regular edit/delete flows
+  if (existing.savingsGoal) {
+    if (record.isDeleted) {
+      // Allow soft-delete from goal deletion cascade (server-side), but reject
+      // client-initiated deletes of savings-linked transactions
+      return {
+        entityType: 'transaction',
+        clientId: record.id,
+        serverId: existing.id,
+        status: 'conflict_server_wins',
+        serverRecord: serializeTransaction(existing),
+      };
+    }
+
+    return {
+      entityType: 'transaction',
+      clientId: record.id,
+      serverId: existing.id,
+      status: 'conflict_server_wins',
+      serverRecord: serializeTransaction(existing),
     };
   }
 

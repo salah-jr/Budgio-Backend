@@ -4,7 +4,6 @@ import {
   CategorySyncRecord,
   IncomeSyncRecord,
   MonthlyBudgetSyncRecord,
-  SavingsContributionSyncRecord,
   SavingsGoalSyncRecord,
   TransactionSyncRecord,
 } from '../sync.types';
@@ -34,9 +33,4 @@ export class SyncPushDto {
   @IsArray()
   @IsOptional()
   savingsGoals?: SavingsGoalSyncRecord[];
-
-  @ApiProperty({ type: [Object], required: false })
-  @IsArray()
-  @IsOptional()
-  savingsContributions?: SavingsContributionSyncRecord[];
 }

@@ -10,7 +10,7 @@ import {
 } from '@mikro-orm/core';
 import { BaseEntity } from './base.entity';
 import { User } from './user.entity';
-import { SavingsContribution } from './savings-contribution.entity';
+import { Transaction } from './transaction.entity';
 
 export enum SavingsGoalStatus {
   ACTIVE = 'active',
@@ -46,11 +46,8 @@ export class SavingsGoal extends BaseEntity {
   @Property({ type: types.datetime, nullable: true })
   deletedAt?: Date;
 
-  @OneToMany(
-    () => SavingsContribution,
-    (contribution) => contribution.savingsGoal,
-  )
-  contributions = new Collection<SavingsContribution>(this);
+  @OneToMany(() => Transaction, (tx) => tx.savingsGoal)
+  transactions = new Collection<Transaction>(this);
 
   constructor(user: User, name: string, targetAmount: number) {
     super();

@@ -1,7 +1,6 @@
 export type TransactionType = 'expense' | 'income';
 export type TransactionSource = 'manual' | 'voice' | 'receipt' | 'sms';
 export type SavingsGoalStatus = 'active' | 'completed' | 'paused';
-export type ContributionType = 'contribution' | 'withdrawal';
 
 export type SyncResultStatus =
   | 'created'
@@ -16,7 +15,6 @@ export type SyncEntityType =
   | 'budget'
   | 'income'
   | 'savingsGoal'
-  | 'savingsContribution'
   | 'monthlyReport'
   | 'chatSession'
   | 'chatMessage';
@@ -59,6 +57,7 @@ export interface TransactionSyncRecord extends BaseSyncRecord {
   description?: string;
   metadata?: unknown;
   categoryId?: string | null;
+  savingsGoalId?: string | null;
 }
 
 export interface MonthlyBudgetSyncRecord extends BaseSyncRecord {
@@ -82,14 +81,6 @@ export interface SavingsGoalSyncRecord extends BaseSyncRecord {
   deadline?: DateLike;
   isGeneralBox?: boolean;
   status?: SavingsGoalStatus;
-}
-
-export interface SavingsContributionSyncRecord extends BaseSyncRecord {
-  savingsGoalId?: string | null;
-  amount?: number;
-  type?: ContributionType;
-  date?: DateLike;
-  notes?: string;
 }
 
 export interface MonthlyReportSyncRecord extends BaseSyncRecord {
@@ -124,7 +115,6 @@ export type SyncServerRecord =
   | MonthlyBudgetSyncRecord
   | IncomeSyncRecord
   | SavingsGoalSyncRecord
-  | SavingsContributionSyncRecord
   | MonthlyReportSyncRecord
   | ChatSessionSyncRecord
   | ChatMessageSyncRecord;
@@ -137,7 +127,6 @@ export interface SyncPullResponse {
   budgets: MonthlyBudgetSyncRecord[];
   income: IncomeSyncRecord[];
   savingsGoals: SavingsGoalSyncRecord[];
-  savingsContributions: SavingsContributionSyncRecord[];
   monthlyReports: MonthlyReportSyncRecord[];
   chatSessions: ChatSessionSyncRecord[];
   chatMessages: ChatMessageSyncRecord[];

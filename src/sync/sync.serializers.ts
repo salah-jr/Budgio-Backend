@@ -3,7 +3,6 @@ import { Transaction } from '../entities/transaction.entity';
 import { MonthlyBudget } from '../entities/monthly-budget.entity';
 import { Income } from '../entities/income.entity';
 import { SavingsGoal } from '../entities/savings-goal.entity';
-import { SavingsContribution } from '../entities/savings-contribution.entity';
 import { MonthlyReport } from '../entities/monthly-report.entity';
 import { ChatSession } from '../entities/chat-session.entity';
 import { ChatMessage } from '../entities/chat-message.entity';
@@ -14,7 +13,6 @@ import {
   IncomeSyncRecord,
   MonthlyBudgetSyncRecord,
   MonthlyReportSyncRecord,
-  SavingsContributionSyncRecord,
   SavingsGoalSyncRecord,
   TransactionSyncRecord,
 } from './sync.types';
@@ -79,6 +77,7 @@ export const serializeTransaction = (
   source: transaction.source,
   description: transaction.description,
   categoryId: transaction.category?.id ?? null,
+  savingsGoalId: transaction.savingsGoal?.id ?? null,
 });
 
 export const serializeBudget = (
@@ -110,22 +109,6 @@ export const serializeSavingsGoal = (
   status: goal.status,
   isGeneralBox: goal.isGeneralBox,
 });
-
-export const serializeSavingsContribution = (
-  contribution: SavingsContribution,
-): SavingsContributionSyncRecord => {
-  return {
-    ...baseRecord(contribution),
-    amount: contribution.amount,
-    type: contribution.type,
-    date: requiredIso(
-      'SavingsContribution.date',
-      contribution.date as unknown as Date | string,
-    ),
-    notes: contribution.notes,
-    savingsGoalId: contribution.savingsGoal?.id ?? null,
-  };
-};
 
 export const serializeMonthlyReport = (
   report: MonthlyReport,

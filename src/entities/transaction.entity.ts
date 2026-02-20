@@ -13,6 +13,7 @@ import { User } from './user.entity';
 import { Category } from './category.entity';
 import { Receipt } from './receipt.entity';
 import { SmsSuggestion } from './sms-suggestion.entity';
+import { SavingsGoal } from './savings-goal.entity';
 
 export enum TransactionType {
   EXPENSE = 'expense',
@@ -35,6 +36,7 @@ export enum TransactionSource {
 @Index({ properties: ['user', 'createdAt'] })
 @Index({ properties: ['category', 'date'] })
 @Index({ properties: ['user', 'type', 'date'] })
+@Index({ properties: ['savingsGoal'] })
 export class Transaction extends BaseEntity {
   @ManyToOne(() => User)
   user!: User;
@@ -68,6 +70,9 @@ export class Transaction extends BaseEntity {
 
   @OneToOne(() => SmsSuggestion, { nullable: true })
   smsSuggestion?: SmsSuggestion;
+
+  @ManyToOne(() => SavingsGoal, { nullable: true })
+  savingsGoal?: SavingsGoal;
 
   @Property({ type: types.json, nullable: true })
   metadata: object | null = null;

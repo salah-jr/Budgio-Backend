@@ -11,10 +11,6 @@ import { MonthlyReport } from '../entities/monthly-report.entity';
 import { WeeklyReport } from '../entities/weekly-report.entity';
 import { Income } from '../entities/income.entity';
 import { Transaction, TransactionType } from '../entities/transaction.entity';
-import {
-  SavingsContribution,
-  ContributionType,
-} from '../entities/savings-contribution.entity';
 import { MonthlyBudget } from '../entities/monthly-budget.entity';
 import { User } from '../entities/user.entity';
 import { AiAdvisorService } from '../ai-advisor/ai-advisor.service';
@@ -35,8 +31,6 @@ export class ReportsService {
     private readonly incomeRepository: EntityRepository<Income>,
     @InjectRepository(Transaction)
     private readonly transactionRepository: EntityRepository<Transaction>,
-    @InjectRepository(SavingsContribution)
-    private readonly savingsContributionRepository: EntityRepository<SavingsContribution>,
     @InjectRepository(MonthlyBudget)
     private readonly budgetRepository: EntityRepository<MonthlyBudget>,
     @InjectRepository(WeeklyReport)
@@ -61,11 +55,13 @@ export class ReportsService {
       0,
     );
 
-    const transactions = await this.transactionRepository.find(
+    // Regular expense transactions (excluding savings-linked ones)
+    const expenseTransactions = await this.transactionRepository.find(
       {
         user: { id: userId },
         date: { $gte: startOfMonth, $lte: endOfMonth },
         type: TransactionType.EXPENSE,
+        savingsGoal: null,
       },
       { populate: ['category'] },
     );
@@ -73,7 +69,7 @@ export class ReportsService {
     let totalSpent = 0;
     const categoryBreakdown: Record<string, number> = {};
 
-    for (const tx of transactions) {
+    for (const tx of expenseTransactions) {
       const amount = Number(tx.amount);
       totalSpent += amount;
       const categoryName = tx.category?.name || 'Uncategorized';
@@ -81,10 +77,13 @@ export class ReportsService {
         (categoryBreakdown[categoryName] || 0) + amount;
     }
 
-    const contributions = await this.savingsContributionRepository.find(
+    // Savings-linked transactions for totalSaved computation
+    const savingsTransactions = await this.transactionRepository.find(
       {
         user: { id: userId },
         date: { $gte: startOfMonth, $lte: endOfMonth },
+        savingsGoal: { $ne: null },
+        deletedAt: null,
       },
       { populate: ['savingsGoal'] },
     );
@@ -92,11 +91,13 @@ export class ReportsService {
     let totalSaved = 0;
     const savingsBreakdown: Record<string, number> = {};
 
-    for (const contrib of contributions) {
-      const amount = Number(contrib.amount);
-      const goalName = contrib.savingsGoal?.name || 'Unknown Goal';
+    for (const tx of savingsTransactions) {
+      const amount = Number(tx.amount);
+      const goalName = tx.savingsGoal?.name || 'Unknown Goal';
 
-      if (contrib.type === ContributionType.CONTRIBUTION) {
+      // expense + savingsGoal = contribution (money going in)
+      // income + savingsGoal = withdrawal (money coming out)
+      if (tx.type === TransactionType.EXPENSE) {
         totalSaved += amount;
         savingsBreakdown[goalName] = (savingsBreakdown[goalName] || 0) + amount;
       } else {
@@ -245,6 +246,7 @@ export class ReportsService {
         user: { id: userId },
         date: { $gte: weekStartDate, $lte: weekEndDate },
         type: TransactionType.EXPENSE,
+        savingsGoal: null,
       },
       { populate: ['category'] },
     );

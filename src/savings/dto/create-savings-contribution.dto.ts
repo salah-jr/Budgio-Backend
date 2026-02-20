@@ -7,7 +7,8 @@ import {
   IsString,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ContributionType } from '../../entities/savings-contribution.entity';
+
+export type ContributionType = 'contribution' | 'withdrawal';
 
 export class CreateSavingsContributionDto {
   @ApiProperty({
@@ -23,7 +24,7 @@ export class CreateSavingsContributionDto {
     enum: ['contribution', 'withdrawal'],
     example: 'contribution',
   })
-  @IsEnum(ContributionType)
+  @IsEnum(['contribution', 'withdrawal'])
   @IsNotEmpty()
   type: ContributionType;
 

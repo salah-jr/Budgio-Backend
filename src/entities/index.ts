@@ -5,7 +5,6 @@ export * from './category.entity';
 export * from './monthly-budget.entity';
 export * from './transaction.entity';
 export * from './savings-goal.entity';
-export * from './savings-contribution.entity';
 export * from './monthly-report.entity';
 export * from './receipt.entity';
 export * from './sms-suggestion.entity';

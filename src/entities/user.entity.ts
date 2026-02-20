@@ -13,7 +13,6 @@ import { Category } from './category.entity';
 import { MonthlyBudget } from './monthly-budget.entity';
 import { Transaction } from './transaction.entity';
 import { SavingsGoal } from './savings-goal.entity';
-import { SavingsContribution } from './savings-contribution.entity';
 import { MonthlyReport } from './monthly-report.entity';
 import { Receipt } from './receipt.entity';
 import { SmsSuggestion } from './sms-suggestion.entity';
@@ -81,12 +80,6 @@ export class User extends BaseEntity {
 
   @OneToMany(() => SavingsGoal, (savingsGoal) => savingsGoal.user)
   savingsGoals = new Collection<SavingsGoal>(this);
-
-  @OneToMany(
-    () => SavingsContribution,
-    (savingsContribution) => savingsContribution.user,
-  )
-  savingsContributions = new Collection<SavingsContribution>(this);
 
   @OneToMany(() => MonthlyReport, (monthlyReport) => monthlyReport.user)
   monthlyReports = new Collection<MonthlyReport>(this);

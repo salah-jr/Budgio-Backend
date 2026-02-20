@@ -4,9 +4,10 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { SavingsGoal } from '../entities/savings-goal.entity';
 import {
-  SavingsContribution,
-  ContributionType,
-} from '../entities/savings-contribution.entity';
+  Transaction,
+  TransactionSource,
+  TransactionType,
+} from '../entities/transaction.entity';
 import { CreateSavingsGoalDto } from './dto/create-savings-goal.dto';
 import { UpdateSavingsGoalDto } from './dto/update-savings-goal.dto';
 import { CreateSavingsContributionDto } from './dto/create-savings-contribution.dto';
@@ -18,8 +19,8 @@ export class SavingsService {
     private readonly em: EntityManager,
     @InjectRepository(SavingsGoal)
     private readonly savingsGoalRepository: EntityRepository<SavingsGoal>,
-    @InjectRepository(SavingsContribution)
-    private readonly savingsContributionRepository: EntityRepository<SavingsContribution>,
+    @InjectRepository(Transaction)
+    private readonly transactionRepository: EntityRepository<Transaction>,
   ) {}
 
   async createGoal(
@@ -68,7 +69,16 @@ export class SavingsService {
 
   async removeGoal(id: string, userId: string): Promise<void> {
     const goal = await this.findOneGoal(id, userId);
-    goal.deletedAt = new Date();
+    const now = new Date();
+
+    // Soft-delete all savings-linked transactions for this goal
+    await this.em.nativeUpdate(
+      Transaction,
+      { savingsGoal: { id: goal.id }, user: { id: userId } },
+      { deletedAt: now, updatedAt: now },
+    );
+
+    goal.deletedAt = now;
     await this.em.flush();
   }
 
@@ -76,40 +86,59 @@ export class SavingsService {
     goalId: string,
     createSavingsContributionDto: CreateSavingsContributionDto,
     userId: string,
-  ): Promise<SavingsContribution> {
+  ): Promise<Transaction> {
     const goal = await this.findOneGoal(goalId, userId);
     const user = await this.em.findOne(User, { id: userId });
     if (!user) throw new NotFoundException('User not found');
 
-    const { amount, type, date, notes } = createSavingsContributionDto;
+    const { amount, type, date } = createSavingsContributionDto;
 
-    const contribution = new SavingsContribution(
+    // contribution -> expense (money leaving wallet into savings)
+    // withdrawal  -> income  (money coming back from savings to wallet)
+    const txType =
+      type === 'contribution' ? TransactionType.EXPENSE : TransactionType.INCOME;
+
+    const title =
+      type === 'contribution'
+        ? `Savings: ${goal.name}`
+        : `Withdrawal: ${goal.name}`;
+
+    const transaction = new Transaction(
       user,
-      goal,
+      txType,
+      title,
       amount,
-      type,
+      user.defaultCurrency,
       new Date(date),
+      TransactionSource.MANUAL,
     );
-    if (notes) contribution.notes = notes;
+    transaction.savingsGoal = goal;
 
-    if (type === ContributionType.CONTRIBUTION) {
+    if (type === 'contribution') {
       goal.currentAmount = Number(goal.currentAmount) + Number(amount);
     } else {
-      goal.currentAmount = Number(goal.currentAmount) - Number(amount);
+      goal.currentAmount = Math.max(
+        0,
+        Number(goal.currentAmount) - Number(amount),
+      );
     }
 
-    this.em.persist(contribution);
+    this.em.persist(transaction);
     await this.em.flush();
-    return contribution;
+    return transaction;
   }
 
   async findAllContributions(
     goalId: string,
     userId: string,
-  ): Promise<SavingsContribution[]> {
+  ): Promise<Transaction[]> {
     await this.findOneGoal(goalId, userId);
-    return this.savingsContributionRepository.find(
-      { savingsGoal: { id: goalId }, user: { id: userId } },
+    return this.transactionRepository.find(
+      {
+        savingsGoal: { id: goalId },
+        user: { id: userId },
+        deletedAt: null,
+      },
       { orderBy: { date: 'DESC' } },
     );
   }
