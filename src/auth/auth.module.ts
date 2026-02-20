@@ -6,7 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { GoogleStrategy } from './strategies/google.strategy';
-import { AppleStrategy } from './strategies/apple.strategy';
+// TODO: Re-enable when Apple OAuth credentials are configured
+// import { AppleStrategy } from './strategies/apple.strategy';
 import { MailModule } from '../mail/mail.module';
 import { PasswordResetToken } from '../entities/password-reset-token.entity';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
@@ -33,7 +34,7 @@ import { SessionService } from './session.service';
   providers: [
     AuthService,
     GoogleStrategy,
-    AppleStrategy,
+    // AppleStrategy,
     SessionService,
     {
       provide: 'APP_GUARD',

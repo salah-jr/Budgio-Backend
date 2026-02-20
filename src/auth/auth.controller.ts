@@ -115,28 +115,22 @@ export class AuthController {
     );
   }
 
-  @Public()
-  @Get('apple')
-  @UseGuards(PassportAuthGuard('apple'))
-  @ApiOperation({ summary: 'Initiate Apple OAuth login' })
-  @ApiResponse({ status: 302, description: 'Redirects to Apple OAuth' })
-  appleLogin() {}
+  // TODO: Re-enable when Apple OAuth credentials are configured
+  // @Public()
+  // @Get('apple')
+  // @UseGuards(PassportAuthGuard('apple'))
+  // appleLogin() {}
 
-  @Public()
-  @Get('apple/callback')
-  @UseGuards(PassportAuthGuard('apple'))
-  @ApiOperation({ summary: 'Apple OAuth callback' })
-  @ApiResponse({ status: 302, description: 'Redirects to frontend with token' })
-  @ApiResponse({ status: 401, description: 'Authentication failed' })
-  appleCallback(
-    @NestRequest() req: AuthenticatedRequest,
-    @Res() res: Response,
-  ) {
-    const { access_token } = req.user;
-    return res.redirect(
-      `maal://auth/callback?token=${access_token}`,
-    );
-  }
+  // @Public()
+  // @Get('apple/callback')
+  // @UseGuards(PassportAuthGuard('apple'))
+  // appleCallback(
+  //   @NestRequest() req: AuthenticatedRequest,
+  //   @Res() res: Response,
+  // ) {
+  //   const { access_token } = req.user;
+  //   return res.redirect(`maal://auth/callback?token=${access_token}`);
+  // }
 
   @Public()
   @Throttle({ default: { limit: 3, ttl: 3600000 } })
