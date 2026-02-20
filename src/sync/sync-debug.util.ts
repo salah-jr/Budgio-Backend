@@ -34,7 +34,6 @@ export class SyncDebugger {
       budgets: changes.budgets?.length || 0,
       income: changes.income?.length || 0,
       savingsGoals: changes.savingsGoals?.length || 0,
-      savingsContributions: changes.savingsContributions?.length || 0,
     }, null, 2));
 
     if (changes.categories?.length) {
@@ -60,11 +59,6 @@ export class SyncDebugger {
     if (changes.savingsGoals?.length) {
       console.log('\n🎯 Savings Goals:');
       console.log(JSON.stringify(changes.savingsGoals, null, 2));
-    }
-
-    if (changes.savingsContributions?.length) {
-      console.log('\n🏦 Savings Contributions:');
-      console.log(JSON.stringify(changes.savingsContributions, null, 2));
     }
 
     console.log('\n' + '='.repeat(80) + '\n');
@@ -139,15 +133,6 @@ export class SyncDebugger {
         }
         if (!txn.title) {
           issues.push(`Transaction ${index} (id: ${txn.id}) has no title`);
-        }
-      });
-    }
-
-    // Check for savings contributions without goals
-    if (changes.savingsContributions?.length) {
-      changes.savingsContributions.forEach((contrib, index) => {
-        if (!contrib.savingsGoalId) {
-          issues.push(`Contribution ${index} (id: ${contrib.id}) has no savingsGoalId`);
         }
       });
     }
@@ -228,14 +213,6 @@ export function formatSyncData(changes: SyncPushDto): string {
     lines.push(`Savings Goals (${changes.savingsGoals.length}):`);
     changes.savingsGoals.forEach((goal, i) => {
       lines.push(`  ${i + 1}. ${goal.name} - ${goal.currentAmount}/${goal.targetAmount} (${goal.id})`);
-    });
-    lines.push('');
-  }
-
-  if (changes.savingsContributions?.length) {
-    lines.push(`Savings Contributions (${changes.savingsContributions.length}):`);
-    changes.savingsContributions.forEach((contrib, i) => {
-      lines.push(`  ${i + 1}. ${contrib.amount} to goal ${contrib.savingsGoalId} (${contrib.id})`);
     });
     lines.push('');
   }
