@@ -83,6 +83,11 @@ const isTest =
           then: Joi.required(),
           otherwise: Joi.optional(),
         }),
+        REVENUECAT_SECRET_KEY: Joi.string().when('NODE_ENV', {
+          is: 'production',
+          then: Joi.required(),
+          otherwise: Joi.optional(),
+        }),
       }),
     }),
     MikroOrmModule.forRootAsync({

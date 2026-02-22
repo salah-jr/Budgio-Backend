@@ -4,6 +4,7 @@ import {
   Get,
   Body,
   BadRequestException,
+  HttpCode,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -11,6 +12,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import { SubscriptionsService } from './subscriptions.service';
 import { GetUser } from '../auth/get-user.decorator';
 import { User } from '../entities/user.entity';
@@ -19,7 +21,10 @@ import { Public } from 'src/auth/auth.guard';
 @ApiTags('Subscriptions')
 @Controller('subscriptions')
 export class SubscriptionsController {
-  constructor(private readonly subscriptionsService: SubscriptionsService) {}
+  constructor(
+    private readonly subscriptionsService: SubscriptionsService,
+    private readonly configService: ConfigService,
+  ) {}
 
   @Get('plans')
   @Public()
@@ -88,6 +93,17 @@ export class SubscriptionsController {
   async cancel(@GetUser() user: User) {
     await this.subscriptionsService.cancelSubscription(user.id);
     return { message: 'Subscription canceled (auto-renew disabled)' };
+  }
+
+  @Post('sync-rc')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Sync subscription state from RevenueCat' })
+  @ApiResponse({ status: 200, description: 'Sync completed' })
+  async syncRc(@GetUser() user: User) {
+    const secret = this.configService.get<string>('REVENUECAT_SECRET_KEY') ?? '';
+    await this.subscriptionsService.syncWithRevenueCat(user, secret);
+    return { synced: true };
   }
 
   @Post('seed-plans')
