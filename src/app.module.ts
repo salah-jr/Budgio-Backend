@@ -78,11 +78,7 @@ const isTest =
         MINIO_PORT: Joi.number().required(),
         MINIO_BUCKET_NAME: Joi.string().required(),
         MINIO_USE_SSL: Joi.string().valid('true', 'false').default('false'),
-        REVENUECAT_WEBHOOK_SECRET: Joi.string().when('NODE_ENV', {
-          is: 'production',
-          then: Joi.required(),
-          otherwise: Joi.optional(),
-        }),
+        REVENUECAT_WEBHOOK_SECRET: Joi.string().optional(),
         REVENUECAT_SECRET_KEY: Joi.string().when('NODE_ENV', {
           is: 'production',
           then: Joi.required(),
