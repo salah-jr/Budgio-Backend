@@ -71,6 +71,51 @@ export class SubscriptionsService {
     return subscription;
   }
 
+  async findPlanByRcProductId(rcProductId: string): Promise<Plan | null> {
+    const plans = await this.planRepository.findAll();
+    const lower = rcProductId.toLowerCase();
+    return (
+      plans.find((p) => p.name.toLowerCase().includes(lower)) ?? null
+    );
+  }
+
+  async subscribeWithDates(
+    user: User,
+    planId: string,
+    startDate: Date,
+    endDate: Date,
+    autoRenew: boolean,
+    rcMeta?: {
+      transactionId?: string;
+      productId?: string;
+      provider?: string;
+    },
+  ): Promise<Subscription> {
+    const plan = await this.planRepository.findOne(planId);
+    if (!plan) {
+      throw new NotFoundException('Plan not found');
+    }
+
+    const currentSubscription = await this.getCurrentSubscription(user.id);
+    if (currentSubscription) {
+      currentSubscription.status = SubscriptionStatus.CANCELED;
+      currentSubscription.autoRenew = false;
+    }
+
+    const subscription = new Subscription(user, plan, startDate, endDate);
+    subscription.autoRenew = autoRenew;
+    subscription.lastRcEventAt = startDate;
+
+    if (rcMeta) {
+      subscription.rcTransactionId = rcMeta.transactionId;
+      subscription.rcProductId = rcMeta.productId;
+      subscription.rcProvider = rcMeta.provider;
+    }
+
+    await this.em.persistAndFlush(subscription);
+    return subscription;
+  }
+
   async cancelSubscription(userId: string): Promise<void> {
     const subscription = await this.getCurrentSubscription(userId);
     if (!subscription) {

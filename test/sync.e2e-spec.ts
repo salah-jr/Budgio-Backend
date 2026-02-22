@@ -14,10 +14,6 @@ import {
 } from '../src/entities/transaction.entity';
 import { MonthlyBudget } from '../src/entities/monthly-budget.entity';
 import { SavingsGoal } from '../src/entities/savings-goal.entity';
-import {
-  ContributionType,
-  SavingsContribution,
-} from '../src/entities/savings-contribution.entity';
 import { Income } from '../src/entities/income.entity';
 import { PayloadTooLargeFilter } from './utils/payload-too-large.filter';
 import { HttpAdapterHost } from '@nestjs/core';
@@ -584,18 +580,6 @@ describe('SyncController (e2e)', () => {
             targetAmount: -1,
           },
         ],
-        savingsContributions: [
-          {
-            id: 'temp_contrib',
-            serverId: null,
-            updatedAt: '2024-01-02T00:00:00.000Z',
-            isDeleted: false,
-            amount: -3,
-            type: 'contribution',
-            date: '2024-01-02T00:00:00.000Z',
-            savingsGoalId: goal.id,
-          },
-        ],
       })
       .expect(201);
 
@@ -605,7 +589,6 @@ describe('SyncController (e2e)', () => {
     expect(byType('budget').status).toBe('error');
     expect(byType('income').status).toBe('error');
     expect(byType('savingsGoal').status).toBe('error');
-    expect(byType('savingsContribution').status).toBe('error');
   });
 
   it('ignores extra unknown fields', async () => {
@@ -870,42 +853,46 @@ describe('SyncController (e2e)', () => {
     expect(stored.targetAmount).toBe(100);
   });
 
-  it('returns conflict when updatedAt is equal for savings contributions', async () => {
+  it('savings-linked transactions are immutable and always conflict_server_wins', async () => {
     const { token, user } = await registerAndGetToken();
     const goal = new SavingsGoal(user, 'Goal', 100);
-    const contribution = new SavingsContribution(
+    const txn = new Transaction(
       user,
-      goal,
+      TransactionType.EXPENSE,
+      'Savings contribution',
       10,
-      ContributionType.CONTRIBUTION,
+      'USD',
       new Date('2024-01-02T00:00:00.000Z'),
+      TransactionSource.MANUAL,
     );
-    contribution.updatedAt = new Date('2024-01-03T00:00:00.000Z');
-    await em.persistAndFlush([goal, contribution]);
+    txn.savingsGoal = goal;
+    txn.updatedAt = new Date('2024-01-03T00:00:00.000Z');
+    await em.persistAndFlush([goal, txn]);
 
     const res = await request(app.getHttpServer())
       .post('/api/sync/push')
       .set('Authorization', `Bearer ${token}`)
       .send({
-        savingsContributions: [
+        transactions: [
           {
-            id: 'temp_contrib',
-            serverId: contribution.id,
-            updatedAt: '2024-01-03T00:00:00.000Z',
+            id: 'temp_txn',
+            serverId: txn.id,
+            updatedAt: '2099-01-03T00:00:00.000Z',
             isDeleted: false,
+            title: 'Updated',
             amount: 20,
-            type: 'contribution',
+            currency: 'USD',
             date: '2024-01-02T00:00:00.000Z',
-            savingsGoalId: goal.id,
+            type: 'expense',
+            source: 'manual',
           },
         ],
       })
       .expect(201);
 
     expect(res.body.results[0].status).toBe('conflict_server_wins');
-    const stored = await em.findOneOrFail(SavingsContribution, {
-      id: contribution.id,
-    });
+    em.clear();
+    const stored = await em.findOneOrFail(Transaction, { id: txn.id });
     expect(stored.amount).toBe(10);
   });
 
@@ -1688,29 +1675,38 @@ describe('SyncController (e2e)', () => {
     expect(stored.deletedAt).toBeTruthy();
   });
 
-  it('returns error for savings contribution with missing goal', async () => {
+  it('creates transaction without savings goal link when savingsGoalId not found', async () => {
     const { token } = await registerAndGetToken();
 
     const res = await request(app.getHttpServer())
       .post('/api/sync/push')
       .set('Authorization', `Bearer ${token}`)
       .send({
-        savingsContributions: [
+        transactions: [
           {
-            id: 'temp_contrib',
+            id: 'temp_txn',
             serverId: null,
             updatedAt: '2024-01-02T00:00:00.000Z',
             isDeleted: false,
+            title: 'Savings txn',
             amount: 10,
-            type: 'contribution',
+            currency: 'USD',
             date: '2024-01-02T00:00:00.000Z',
+            type: 'expense',
+            source: 'manual',
             savingsGoalId: '00000000-0000-0000-0000-000000000011',
           },
         ],
       })
       .expect(201);
 
-    expect(res.body.results[0].status).toBe('error');
+    expect(res.body.results[0].status).toBe('created');
+    const stored = await em.findOneOrFail(
+      Transaction,
+      { id: res.body.results[0].serverId },
+      { populate: ['savingsGoal'] },
+    );
+    expect(stored.savingsGoal).toBeFalsy();
   });
 
   it('rejects invalid savings goal status', async () => {
@@ -1737,7 +1733,7 @@ describe('SyncController (e2e)', () => {
     expect(res.body.results[0].status).toBe('error');
   });
 
-  it('rejects invalid savings contribution type', async () => {
+  it('creates savings-linked transaction via transactions array', async () => {
     const { token, user } = await registerAndGetToken();
     const goal = new SavingsGoal(user, 'Goal', 100);
     await em.persistAndFlush(goal);
@@ -1746,22 +1742,32 @@ describe('SyncController (e2e)', () => {
       .post('/api/sync/push')
       .set('Authorization', `Bearer ${token}`)
       .send({
-        savingsContributions: [
+        transactions: [
           {
-            id: 'temp_contrib',
+            id: 'temp_txn',
             serverId: null,
             updatedAt: '2024-01-02T00:00:00.000Z',
             isDeleted: false,
+            title: 'Savings deposit',
             amount: 10,
-            type: 'invalid',
+            currency: 'USD',
             date: '2024-01-02T00:00:00.000Z',
+            type: 'expense',
+            source: 'manual',
             savingsGoalId: goal.id,
           },
         ],
       })
       .expect(201);
 
-    expect(res.body.results[0].status).toBe('error');
+    expect(res.body.results[0].status).toBe('created');
+    em.clear();
+    const stored = await em.findOneOrFail(
+      Transaction,
+      { id: res.body.results[0].serverId },
+      { populate: ['savingsGoal'] },
+    );
+    expect(stored.savingsGoal?.id).toBe(goal.id);
   });
 
   it('rejects foreign key ownership mismatch for budgets', async () => {

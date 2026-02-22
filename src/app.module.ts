@@ -31,6 +31,7 @@ import { SessionModule } from './auth/session.module';
 import { StorageModule } from './storage/storage.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SyncModule } from './sync/sync.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
 import { BullModule } from '@nestjs/bullmq';
 
 import Joi from 'joi';
@@ -77,6 +78,11 @@ const isTest =
         MINIO_PORT: Joi.number().required(),
         MINIO_BUCKET_NAME: Joi.string().required(),
         MINIO_USE_SSL: Joi.string().valid('true', 'false').default('false'),
+        REVENUECAT_WEBHOOK_SECRET: Joi.string().when('NODE_ENV', {
+          is: 'production',
+          then: Joi.required(),
+          otherwise: Joi.optional(),
+        }),
       }),
     }),
     MikroOrmModule.forRootAsync({
@@ -189,6 +195,7 @@ const isTest =
     StorageModule,
     ...(isTest ? [] : [NotificationsModule]),
     SyncModule,
+    WebhooksModule,
   ],
   controllers: [AppController],
   providers: [

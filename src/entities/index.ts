@@ -16,3 +16,4 @@ export * from './chat-session.entity';
 export * from './chat-message.entity';
 export * from './weekly-report.entity';
 export * from './export-log.entity';
+export * from './webhook-event.entity';
