@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository, EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -16,6 +17,7 @@ export class SubscriptionsScheduler {
     @InjectRepository(Subscription)
     private readonly subscriptionRepository: EntityRepository<Subscription>,
     private readonly subscriptionsService: SubscriptionsService,
+    private readonly configService: ConfigService,
     private readonly em: EntityManager,
   ) {}
 
@@ -79,5 +81,44 @@ export class SubscriptionsScheduler {
     }
 
     this.logger.log('Daily subscription tasks completed.');
+  }
+
+  @Cron('0 */6 * * *')
+  async reconcileRevenueCatSubscriptions() {
+    const rcSecretKey =
+      this.configService.get<string>('REVENUECAT_SECRET_KEY') ?? '';
+    if (!rcSecretKey) {
+      return;
+    }
+
+    this.logger.log('Running RevenueCat reconciliation job...');
+
+    const revenueCatSubs = await this.subscriptionRepository.find(
+      {
+        rcProvider: 'revenuecat',
+        status: SubscriptionStatus.ACTIVE,
+      },
+      { populate: ['user'] },
+    );
+
+    const users = new Map(revenueCatSubs.map((sub) => [sub.user.id, sub.user]));
+
+    let synced = 0;
+    for (const user of users.values()) {
+      try {
+        await this.subscriptionsService.syncWithRevenueCat(user, rcSecretKey);
+        synced++;
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.warn(
+          `RevenueCat reconciliation failed for user ${user.id}: ${errorMessage}`,
+        );
+      }
+    }
+
+    this.logger.log(
+      `RevenueCat reconciliation completed. Synced ${synced}/${users.size} users.`,
+    );
   }
 }

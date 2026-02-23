@@ -3,6 +3,9 @@ import { BaseEntity } from './base.entity';
 
 @Entity({ tableName: 'plans' })
 export class Plan extends BaseEntity {
+  @Property({ nullable: true, unique: true })
+  rcProductId?: string;
+
   @Property()
   name: string;
 

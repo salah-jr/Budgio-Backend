@@ -31,7 +31,9 @@
 		"db:seed": "node dist/src/scripts/run-seeders.js",
 		"db:seed:dev": "ts-node -r tsconfig-paths/register src/scripts/run-seeders.ts",
 		"db:reset": "node dist/src/scripts/run-db-reset.js",
-		"db:reset:dev": "ts-node -r tsconfig-paths/register src/scripts/run-db-reset.ts"
+		"db:reset:dev": "ts-node -r tsconfig-paths/register src/scripts/run-db-reset.ts",
+		"rc:plans:sync": "node dist/src/scripts/run-rc-plan-sync.js",
+		"rc:plans:sync:dev": "ts-node -r tsconfig-paths/register src/scripts/run-rc-plan-sync.ts"
 	},
 	"dependencies": {
 		"@google/genai": "^1.30.0",

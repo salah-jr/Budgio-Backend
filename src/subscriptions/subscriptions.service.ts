@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository, EntityManager } from '@mikro-orm/postgresql';
 import { Plan } from '../entities/plan.entity';
@@ -9,6 +10,9 @@ import {
 import { User } from '../entities/user.entity';
 
 const RC_PRO_ENTITLEMENT_ID = 'Maal Pro';
+const DEFAULT_RC_OCR_LIMIT = 100;
+const DEFAULT_RC_VOICE_LIMIT = 100;
+const DEFAULT_RC_PRICE = 0;
 
 interface RcEntitlement {
   expires_date: string | null;
@@ -27,6 +31,7 @@ export class SubscriptionsService {
   private readonly logger = new Logger(SubscriptionsService.name);
 
   constructor(
+    private readonly configService: ConfigService,
     @InjectRepository(Plan)
     private readonly planRepository: EntityRepository<Plan>,
     @InjectRepository(Subscription)
@@ -40,8 +45,10 @@ export class SubscriptionsService {
     ocrLimit: number,
     voiceLimit: number,
     durationDays: number,
+    rcProductId?: string,
   ): Promise<Plan> {
     const plan = new Plan(name, price, ocrLimit, voiceLimit, durationDays);
+    plan.rcProductId = rcProductId;
     await this.em.persistAndFlush(plan);
     return plan;
   }
@@ -88,11 +95,94 @@ export class SubscriptionsService {
   }
 
   async findPlanByRcProductId(rcProductId: string): Promise<Plan | null> {
-    const plans = await this.planRepository.findAll();
-    const lower = rcProductId.toLowerCase();
-    return (
-      plans.find((p) => p.name.toLowerCase().includes(lower)) ?? null
+    return this.planRepository.findOne({ rcProductId });
+  }
+
+  private inferDurationDaysFromProductId(productId: string): number {
+    const id = productId.toLowerCase();
+
+    if (id.includes('year')) return 365;
+    if (id.includes('week')) return 7;
+    if (id.includes('day')) return 1;
+
+    return 30;
+  }
+
+  async ensurePlanForRevenueCatProduct(rcProductId: string): Promise<Plan> {
+    const normalizedProductId = rcProductId.trim();
+    if (!normalizedProductId) {
+      throw new Error('RevenueCat product ID is required');
+    }
+
+    const existingByRcProduct = await this.findPlanByRcProductId(
+      normalizedProductId,
     );
+    if (existingByRcProduct) {
+      return existingByRcProduct;
+    }
+
+    const existingByName = await this.planRepository.findOne({
+      name: normalizedProductId,
+    });
+    if (existingByName) {
+      existingByName.rcProductId = normalizedProductId;
+      await this.em.flush();
+      return existingByName;
+    }
+
+    const plan = new Plan(
+      normalizedProductId,
+      DEFAULT_RC_PRICE,
+      DEFAULT_RC_OCR_LIMIT,
+      DEFAULT_RC_VOICE_LIMIT,
+      this.inferDurationDaysFromProductId(normalizedProductId),
+    );
+    plan.rcProductId = normalizedProductId;
+    await this.em.persistAndFlush(plan);
+
+    this.logger.log({
+      msg: 'Created local plan from RevenueCat product',
+      rcProductId: normalizedProductId,
+      planId: plan.id,
+    });
+
+    return plan;
+  }
+
+  async syncConfiguredRevenueCatPlans(
+    productIds: string[],
+  ): Promise<{ total: number; linked: number; created: number }> {
+    const normalized = [...new Set(productIds.map((id) => id.trim()))].filter(
+      Boolean,
+    );
+
+    let linked = 0;
+    let created = 0;
+
+    for (const productId of normalized) {
+      const existing = await this.findPlanByRcProductId(productId);
+      if (existing) {
+        linked++;
+        continue;
+      }
+
+      const byName = await this.planRepository.findOne({ name: productId });
+      if (byName) {
+        byName.rcProductId = productId;
+        await this.em.flush();
+        linked++;
+        continue;
+      }
+
+      await this.ensurePlanForRevenueCatProduct(productId);
+      created++;
+    }
+
+    return {
+      total: normalized.length,
+      linked,
+      created,
+    };
   }
 
   async subscribeWithDates(
@@ -191,8 +281,12 @@ export class SubscriptionsService {
       return;
     }
 
+    const entitlementId =
+      this.configService.get<string>('REVENUECAT_ENTITLEMENT_ID') ||
+      RC_PRO_ENTITLEMENT_ID;
+
     const data = (await res.json()) as RcSubscriberResponse;
-    const entitlement = data.subscriber?.entitlements?.[RC_PRO_ENTITLEMENT_ID];
+    const entitlement = data.subscriber?.entitlements?.[entitlementId];
     if (!entitlement) return;
 
     const expiresDate = entitlement.expires_date
@@ -209,17 +303,9 @@ export class SubscriptionsService {
     const currentSub = await this.getCurrentSubscription(user.id);
     if (currentSub && purchaseDate <= currentSub.startDate) return;
 
-    const plan = await this.findPlanByRcProductId(
+    const plan = await this.ensurePlanForRevenueCatProduct(
       entitlement.product_identifier,
     );
-    if (!plan) {
-      this.logger.warn({
-        msg: 'RC sync: no matching plan',
-        userId: user.id,
-        productId: entitlement.product_identifier,
-      });
-      return;
-    }
 
     await this.subscribeWithDates(user, plan.id, purchaseDate, expiresDate, false, {
       productId: entitlement.product_identifier,

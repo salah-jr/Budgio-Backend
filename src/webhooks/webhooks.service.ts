@@ -191,20 +191,18 @@ export class WebhooksService {
       return;
     }
 
-    // Find the Pro plan matching this product
-    const plan = product_id
-      ? await this.subscriptionsService.findPlanByRcProductId(product_id)
-      : null;
-
-    if (!plan) {
+    if (!product_id) {
       this.logger.warn({
-        msg: 'RC webhook PURCHASE: no matching plan found',
+        msg: 'RC webhook PURCHASE: product_id missing',
         rcEventId: event.id,
         appUserId: user.id,
-        productId: product_id,
       });
       return;
     }
+
+    const plan = await this.subscriptionsService.ensurePlanForRevenueCatProduct(
+      product_id,
+    );
 
     await this.subscriptionsService.subscribeWithDates(
       user,

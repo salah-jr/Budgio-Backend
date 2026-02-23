@@ -84,6 +84,7 @@ const isTest =
           then: Joi.required(),
           otherwise: Joi.optional(),
         }),
+        REVENUECAT_ENTITLEMENT_ID: Joi.string().optional(),
       }),
     }),
     MikroOrmModule.forRootAsync({
