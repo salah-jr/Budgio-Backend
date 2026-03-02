@@ -24,6 +24,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { GoogleMobileDto } from './dto/google-mobile.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UsersService } from '../users/users.service';
@@ -112,6 +113,25 @@ export class AuthController {
     const { access_token } = req.user;
     return res.redirect(
       `maal://auth/callback?token=${access_token}`,
+    );
+  }
+
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('google/mobile')
+  @ApiOperation({ summary: 'Google sign-in from mobile app using ID token' })
+  @ApiResponse({ status: 200, description: 'Successfully authenticated' })
+  @ApiResponse({ status: 401, description: 'Invalid Google ID token' })
+  googleMobile(
+    @Body() googleMobileDto: GoogleMobileDto,
+    @NestRequest() req: Request,
+  ) {
+    const ipAddress = req.ip || req.socket.remoteAddress || '0.0.0.0';
+    const userAgent = req.headers['user-agent'];
+    return this.authService.verifyGoogleIdToken(
+      googleMobileDto.idToken,
+      ipAddress,
+      userAgent,
     );
   }
 

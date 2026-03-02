@@ -1,7 +1,9 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { OAuth2Client } from 'google-auth-library';
 import { AuthProvider, User } from '../entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -12,13 +14,18 @@ import { SessionService } from './session.service';
 
 @Injectable()
 export class AuthService {
+  private googleClient: OAuth2Client;
+
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
     private mailService: MailService,
     private em: EntityManager,
     private sessionService: SessionService,
-  ) {}
+    private configService: ConfigService,
+  ) {
+    this.googleClient = new OAuth2Client();
+  }
 
   async register(
     registerDto: RegisterDto,
@@ -146,6 +153,40 @@ export class AuthService {
         email: user.email,
       },
     };
+  }
+
+  async verifyGoogleIdToken(
+    idToken: string,
+    ipAddress: string,
+    userAgent?: string,
+  ): Promise<{ access_token: string; user: Partial<User> }> {
+    const mobileClientId = this.configService.get<string>(
+      'GOOGLE_MOBILE_CLIENT_ID',
+    );
+
+    try {
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken,
+        audience: mobileClientId,
+      });
+
+      const payload = ticket.getPayload();
+      if (!payload || !payload.email) {
+        throw new UnauthorizedException('Invalid Google ID token');
+      }
+
+      return this.validateOAuthUser(
+        AuthProvider.GOOGLE,
+        payload.sub,
+        payload.email,
+        payload.name || payload.email.split('@')[0],
+        ipAddress,
+        userAgent,
+      );
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      throw new UnauthorizedException('Invalid Google ID token');
+    }
   }
 
   async requestPasswordReset(email: string): Promise<{ message: string }> {
