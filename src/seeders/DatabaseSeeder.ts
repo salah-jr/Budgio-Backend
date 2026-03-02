@@ -17,6 +17,11 @@ import {
   NotificationCategory,
   NotificationStatus,
 } from '../entities/notification-history.entity';
+import { Plan } from '../entities/plan.entity';
+import {
+  Subscription,
+  SubscriptionStatus,
+} from '../entities/subscription.entity';
 import * as bcrypt from 'bcrypt';
 import { addDays, setDate, subMonths } from 'date-fns';
 
@@ -202,6 +207,19 @@ export class DatabaseSeeder extends Seeder {
     const lastMonth = new Date(Date.UTC(2025, 11, 1));
     const twoMonthsAgo = new Date(Date.UTC(2025, 10, 1));
 
+    // Seed plans
+    const premiumPlan = new Plan('Premium Monthly', 149.99, 1000, 1000, 30);
+    const freePlan = new Plan('Free', 0, 5, 5, 30);
+    const proMonthly = new Plan('Pro Monthly', 49.99, 100, 100, 30);
+    const proYearly = new Plan('Pro Yearly', 499.99, 1200, 1200, 365);
+    const premiumYearly = new Plan('Premium Yearly', 1499.99, 12000, 12000, 365);
+    const familyPlan = new Plan('Family Plan', 199.99, 5000, 5000, 30);
+    [premiumPlan, freePlan, proMonthly, proYearly, premiumYearly, familyPlan].forEach(
+      (p) => em.persist(p),
+    );
+
+    const users: User[] = [];
+
     for (const [index, config] of USER_SEED_CONFIGS.entries()) {
       const user = new User(
         `${config.username}@maalapp.net`,
@@ -218,6 +236,7 @@ export class DatabaseSeeder extends Seeder {
       user.enableDailyReminder = config.enableDailyReminder;
       user.isAdmin = config.isAdmin;
       em.persist(user);
+      users.push(user);
 
       this.seedUserData(
         em,
@@ -228,6 +247,20 @@ export class DatabaseSeeder extends Seeder {
         lastMonth,
         thisMonth,
       );
+    }
+
+    // Create active subscriptions for all users (Premium Monthly)
+    const now = new Date();
+    for (const user of users) {
+      const subscription = new Subscription(
+        user,
+        premiumPlan,
+        now,
+        addDays(now, 30),
+      );
+      subscription.status = SubscriptionStatus.ACTIVE;
+      subscription.autoRenew = true;
+      em.persist(subscription);
     }
 
     await em.flush();

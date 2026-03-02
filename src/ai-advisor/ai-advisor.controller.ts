@@ -37,7 +37,7 @@ export class AiAdvisorController {
   @ApiResponse({ status: 200, description: 'Extracted transaction details' })
   async processSms(@GetUser() user: User, @Body() dto: ProcessSmsDto) {
     try {
-      const categories = await this.em.find(Category, { user: { id: user.id } });
+      const categories = await this.em.find(Category, { user: { id: user.id }, deletedAt: null });
       const mappedCategories = categories.map((c) => ({ id: c.id, name: c.name }));
       
       return await this.aiAdvisorService.processSms(
@@ -55,7 +55,7 @@ export class AiAdvisorController {
   @ApiOperation({ summary: 'Suggest best matching category for a transaction title' })
   @ApiResponse({ status: 200, description: 'Suggested category ID' })
   async suggestCategory(@GetUser() user: User, @Body() dto: SuggestCategoryDto) {
-    const categories = await this.em.find(Category, { user: { id: user.id } });
+    const categories = await this.em.find(Category, { user: { id: user.id }, deletedAt: null });
     const mappedCategories = categories.map((c) => ({ id: c.id, name: c.name }));
 
     return this.aiAdvisorService.suggestCategory(dto.title, mappedCategories);
